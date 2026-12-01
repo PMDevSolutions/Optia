@@ -45,8 +45,23 @@ export function getIntroduction(data: PageSEOData): string {
   return data.introduction ?? data.paragraphs[0] ?? "";
 }
 
+const IMAGE_SIZE_LIMIT_BYTES = 500 * 1024;
+
 function excerpt(text: string, max = 90): string {
   return text.length > max ? `${text.slice(0, max).trimEnd()}...` : text;
+}
+
+function fileName(url: string): string {
+  try {
+    const parts = new URL(url).pathname.split("/").filter(Boolean);
+    return parts.length > 0 ? decodeURIComponent(parts[parts.length - 1]) : url;
+  } catch {
+    return url;
+  }
+}
+
+function plural(count: number, one: string, many: string): string {
+  return `${count} ${count === 1 ? one : many}`;
 }
 
 function containsKeywordWB(text: string, keyword: string): boolean {
@@ -389,28 +404,44 @@ export function runSEOChecks(
         : `${nextGenCount}/${totalImages} images (${nextGenPct.toFixed(0)}%) use next-gen formats.`,
   });
 
-  // Image file size
-  const oversizedImages = data.imageFileSizes.filter(
-    (img) => img.sizeBytes !== null && img.sizeBytes > 500 * 1024,
+  // Image file size (#100). A size of null (or 0) means the browser would not
+  // report it, typically a cross-origin image without Timing-Allow-Origin:
+  // unmeasured, never 0 bytes.
+  const imagesOnPage = Math.max(data.images.length, data.imageFileSizes.length);
+  const measuredImages = data.imageFileSizes.filter(
+    (img): img is { src: string; sizeBytes: number } =>
+      img.sizeBytes !== null && img.sizeBytes > 0,
   );
+  const oversizedImages = measuredImages
+    .filter((img) => img.sizeBytes > IMAGE_SIZE_LIMIT_BYTES)
+    .sort((a, b) => b.sizeBytes - a.sizeBytes);
+  const measuredNote = `Sizes were read for ${measuredImages.length} of ${plural(imagesOnPage, "image", "images")}.`;
+  const largestList = oversizedImages
+    .slice(0, 3)
+    .map((img) => `${fileName(img.src)} (${Math.round(img.sizeBytes / 1024)} KB)`)
+    .join(", ");
   checks.push({
     id: "image-file-size",
     title: "Images are under 500KB",
     description: "Large images slow down page load. Keep images under 500KB.",
     status:
-      data.imageFileSizes.length === 0
-        ? "warning"
-        : oversizedImages.length === 0
-          ? "pass"
-          : "warning",
+      imagesOnPage === 0
+        ? "pass"
+        : measuredImages.length === 0 || oversizedImages.length > 0
+          ? "warning"
+          : "pass",
     priority: "medium",
     category: "images",
     details:
-      data.imageFileSizes.length === 0
-        ? "No image file size data available. Unable to verify in dev mode."
-        : oversizedImages.length === 0
-          ? "All images are under 500KB."
-          : `${oversizedImages.length} image(s) exceed 500KB.`,
+      imagesOnPage === 0
+        ? "No images found on page, so there is nothing to measure (0 of 0 images)."
+        : measuredImages.length === 0
+          ? `${measuredNote} The browser does not report the size of images from other domains that don't send a Timing-Allow-Origin header, or of images that have not loaded yet.`
+          : oversizedImages.length > 0
+            ? `${plural(oversizedImages.length, "image exceeds", "images exceed")} 500KB: ${largestList}${oversizedImages.length > 3 ? ", and more" : ""}. ${measuredNote}`
+            : measuredImages.length === imagesOnPage
+              ? `All images are under 500KB. ${measuredNote}`
+              : `All measured images are under 500KB. ${measuredNote}`,
   });
 
   // OG image

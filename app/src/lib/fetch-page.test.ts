@@ -264,6 +264,8 @@ describe("fetchAndAnalyzePage", () => {
 
       expect(result.introduction).toBe("You searched for Baltimore SEO, and here is the answer.");
       expect(result.paragraphs).toEqual(["You searched for Baltimore SEO, and here is the answer."]);
+      // The harness has only the HTML: no image was loaded, so none is measured.
+      expect(result.imageFileSizes).toEqual([{ src: "https://example.com/a.png", sizeBytes: null }]);
     });
   });
 

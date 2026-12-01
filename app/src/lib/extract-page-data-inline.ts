@@ -195,6 +195,80 @@ export function extractPageDataInline(doc: Document = document): PageSEOData {
     }
   }
 
+  // --- Image file sizes (#100) ----------------------------------------------
+  // The Resource Timing API reports the bytes of every file the page loaded,
+  // with no extra permissions. Cross-origin files without a
+  // Timing-Allow-Origin header report 0: those stay unmeasured (null), never
+  // 0 bytes. So do images that have not loaded (lazy, failed, inline data).
+  const sizeByUrl = new Map<string, number>();
+  const perf = doc.defaultView?.performance;
+  if (perf && typeof perf.getEntriesByType === "function") {
+    for (const entry of perf.getEntriesByType("resource") as PerformanceResourceTiming[]) {
+      const bytes =
+        entry.encodedBodySize > 0
+          ? entry.encodedBodySize
+          : entry.transferSize > 0
+            ? entry.transferSize
+            : 0;
+      if (bytes > 0) {
+        const key = entry.name.split("#")[0];
+        sizeByUrl.set(key, Math.max(sizeByUrl.get(key) ?? 0, bytes));
+      }
+    }
+  }
+
+  const absoluteUrl = (url: string): string => {
+    try {
+      return new URL(url, doc.baseURI).href.split("#")[0];
+    } catch {
+      return "";
+    }
+  };
+
+  // Candidate URLs in a srcset. A URL may itself contain commas; a candidate
+  // ends at a comma after its descriptor or at a trailing comma on the URL.
+  const srcsetUrls = (srcset: string | null): string[] => {
+    const urls: string[] = [];
+    let expectUrl = true;
+    for (const token of (srcset ?? "").trim().split(/\s+/)) {
+      if (!token) continue;
+      if (expectUrl) {
+        const url = token.replace(/,+$/, "");
+        if (url) urls.push(url);
+        expectUrl = token.endsWith(",");
+      } else if (token.includes(",")) {
+        const rest = token.slice(token.indexOf(",") + 1).replace(/^,+/, "");
+        if (rest) {
+          const url = rest.replace(/,+$/, "");
+          if (url) urls.push(url);
+          expectUrl = rest.endsWith(",");
+        } else {
+          expectUrl = true;
+        }
+      }
+    }
+    return urls;
+  };
+
+  const imageFileSizes = imageEls.map((img) => {
+    const candidates: string[] = [];
+    if (typeof img.currentSrc === "string" && img.currentSrc) candidates.push(img.currentSrc);
+    if (img.src) candidates.push(img.src);
+    candidates.push(...srcsetUrls(img.getAttribute("srcset")));
+    const parent = img.parentElement;
+    if (parent && parent.nodeName.toUpperCase() === "PICTURE") {
+      parent.querySelectorAll("source").forEach((source) => {
+        candidates.push(...srcsetUrls(source.getAttribute("srcset")));
+      });
+    }
+    for (const candidate of candidates) {
+      const url = absoluteUrl(candidate);
+      const bytes = url ? sizeByUrl.get(url) : undefined;
+      if (bytes) return { src: url, sizeBytes: bytes };
+    }
+    return { src: img.currentSrc || img.src, sizeBytes: null };
+  });
+
   return {
     url: doc.location?.href ?? doc.URL,
     title: doc.title ?? "",
@@ -221,6 +295,6 @@ export function extractPageDataInline(doc: Document = document): PageSEOData {
     resources: { js: jsRes, css: cssRes },
     schemaMarkup: { types: schemaTypes, count: schemas.length },
     ogImage: getMetaContent("og:image"),
-    imageFileSizes: [],
+    imageFileSizes,
   };
 }

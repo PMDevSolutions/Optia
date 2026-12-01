@@ -617,14 +617,82 @@ describe("runSEOChecks", () => {
       expect(findCheck(checks, "next-gen-images").status).toBe("pass");
     });
 
-    it("image-file-size: warns when no file size data is available", () => {
-      const checks = runSEOChecks(
-        makePageData({ imageFileSizes: [] }),
-        defaultOptions,
-      );
-      const check = findCheck(checks, "image-file-size");
-      expect(check.status).toBe("warning");
-      expect(check.details).toContain("Unable to verify");
+    describe("image-file-size (#100)", () => {
+      const img = (src: string) => ({ src, alt: "x", width: 100, height: 100 });
+      const sizeCheck = (overrides: Partial<PageSEOData>) =>
+        findCheck(runSEOChecks(makePageData(overrides), defaultOptions), "image-file-size");
+
+      it("passes and says so when the page has no images", () => {
+        const check = sizeCheck({ images: [], imageFileSizes: [] });
+        expect(check.status).toBe("pass");
+        expect(check.details).toContain("No images found");
+        expect(check.details).toContain("0 of 0 images");
+      });
+
+      it("warns plainly when images exist but none could be measured, without dev mode wording", () => {
+        const check = sizeCheck({
+          images: [img("https://cdn.example.net/a.jpg"), img("https://cdn.example.net/b.jpg")],
+          imageFileSizes: [
+            { src: "https://cdn.example.net/a.jpg", sizeBytes: null },
+            { src: "https://cdn.example.net/b.jpg", sizeBytes: null },
+          ],
+        });
+        expect(check.status).toBe("warning");
+        expect(check.details).toContain("Sizes were read for 0 of 2 images.");
+        expect(check.details).not.toMatch(/dev mode/i);
+      });
+
+      it("treats a size of 0 as unmeasured, never as 0 bytes", () => {
+        const check = sizeCheck({
+          images: [img("https://cdn.example.net/a.jpg")],
+          imageFileSizes: [{ src: "https://cdn.example.net/a.jpg", sizeBytes: 0 }],
+        });
+        expect(check.status).toBe("warning");
+        expect(check.details).toContain("0 of 1 image.");
+      });
+
+      it("passes when every measured image is under 500KB and says how many were measured", () => {
+        const check = sizeCheck({
+          images: [img("https://example.com/a.webp"), img("https://cdn.example.net/b.jpg")],
+          imageFileSizes: [
+            { src: "https://example.com/a.webp", sizeBytes: 80_000 },
+            { src: "https://cdn.example.net/b.jpg", sizeBytes: null },
+          ],
+        });
+        expect(check.status).toBe("pass");
+        expect(check.details).toBe("All measured images are under 500KB. Sizes were read for 1 of 2 images.");
+      });
+
+      it("says 'All images are under 500KB.' when all were measured", () => {
+        const check = sizeCheck({
+          images: [img("https://example.com/a.webp")],
+          imageFileSizes: [{ src: "https://example.com/a.webp", sizeBytes: 80_000 }],
+        });
+        expect(check.details).toBe("All images are under 500KB. Sizes were read for 1 of 1 image.");
+      });
+
+      it("warns over 500KB and names the largest images first", () => {
+        const check = sizeCheck({
+          images: [img("https://example.com/a.webp"), img("https://example.com/hero.jpg"), img("https://example.com/team.png")],
+          imageFileSizes: [
+            { src: "https://example.com/a.webp", sizeBytes: 80_000 },
+            { src: "https://example.com/team.png", sizeBytes: 600 * 1024 },
+            { src: "https://example.com/hero.jpg", sizeBytes: 900 * 1024 },
+          ],
+        });
+        expect(check.status).toBe("warning");
+        expect(check.details).toBe(
+          "2 images exceed 500KB: hero.jpg (900 KB), team.png (600 KB). Sizes were read for 3 of 3 images.",
+        );
+      });
+
+      it("treats exactly 500KB as within the limit", () => {
+        const check = sizeCheck({
+          images: [img("https://example.com/a.jpg")],
+          imageFileSizes: [{ src: "https://example.com/a.jpg", sizeBytes: 500 * 1024 }],
+        });
+        expect(check.status).toBe("pass");
+      });
     });
 
     it("image-file-size: passes when all under 500KB", () => {

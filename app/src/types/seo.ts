@@ -33,6 +33,10 @@ export interface PageSEOData {
   resources: { js: string[]; css: string[] };
   schemaMarkup: { types: string[]; count: number };
   ogImage: string;
+  /**
+   * One entry per image, in the order of `images`. sizeBytes is the file's
+   * size as the browser reported it, or null when it could not be measured.
+   */
   imageFileSizes: { src: string; sizeBytes: number | null }[];
   fetchWarnings?: string[];
 }

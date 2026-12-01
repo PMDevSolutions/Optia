@@ -175,7 +175,8 @@ export async function fetchAndAnalyzePage(url: string): Promise<PageSEOData> {
     resources: { js: jsResources, css: cssResources },
     schemaMarkup: { types: schemaTypes, count: schemaScripts.length },
     ogImage,
-    imageFileSizes: [],
+    // The harness only has the HTML, so no image was loaded and none can be measured.
+    imageFileSizes: images.map((img) => ({ src: img.src, sizeBytes: null })),
     fetchWarnings: warnings.length > 0 ? warnings : undefined,
   };
 }
