@@ -90,7 +90,7 @@ export function ScorePage() {
         {isPerfect && (
           <div className="flex animate-fade-in items-center gap-2 rounded-pill border border-good/30 bg-good-tint px-4 py-1.5 text-body-semibold text-good">
             <Sparkles className="h-4 w-4" />
-            Perfect score — every check passed!
+            Perfect score: every check passed!
           </div>
         )}
 

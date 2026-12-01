@@ -250,6 +250,23 @@ describe("fetchAndAnalyzePage", () => {
       expect(result.paragraphs).toContain("First paragraph with some content for testing purposes.");
       expect(result.paragraphs).toContain("Another paragraph here.");
     });
+
+    it("reads the introduction and content paragraphs by the extension's rules (#98)", async () => {
+      const html = `<!DOCTYPE html><html><head><title>T</title></head><body>
+        <nav><p>Menu paragraph that is long enough to count.</p></nav>
+        <main><p class="eyebrow">SEO Services</p><h1>Baltimore SEO</h1>
+        <p>You searched for Baltimore SEO, and here is the answer.</p></main>
+        <footer><p>Footer paragraph that is long enough to count.</p></footer>
+        <img src="/a.png" alt="A"></body></html>`;
+      mockFetch.mockResolvedValueOnce(createMockResponse(html));
+
+      const result = await fetchAndAnalyzePage("https://example.com/services/seo");
+
+      expect(result.introduction).toBe("You searched for Baltimore SEO, and here is the answer.");
+      expect(result.paragraphs).toEqual(["You searched for Baltimore SEO, and here is the answer."]);
+      // The harness has only the HTML: no image was loaded, so none is measured.
+      expect(result.imageFileSizes).toEqual([{ src: "https://example.com/a.png", sizeBytes: null }]);
+    });
   });
 
   describe("resource extraction", () => {

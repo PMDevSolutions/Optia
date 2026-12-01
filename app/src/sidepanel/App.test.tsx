@@ -115,3 +115,35 @@ describe("App analysis usage counting", () => {
     expect(reportUsageIfDueMock).not.toHaveBeenCalled();
   });
 });
+
+describe("App page type (#99)", () => {
+  const urlCheck = () =>
+    useStore
+      .getState()
+      .analysis?.categories.flatMap((c) => c.checks)
+      .find((c) => c.id === "keyword-url");
+
+  it("scores a non-root URL as a general page when no page type was chosen", async () => {
+    const user = userEvent.setup();
+    useStore.setState({ settings: { ...useStore.getState().settings, pageType: "" } });
+    fetchAndAnalyzePageMock.mockResolvedValue({ ...pageData, url: "https://example.com/about-us" });
+    render(<App />);
+
+    await analyze(user);
+    await screen.findByRole("button", { name: /new analysis/i });
+
+    expect(urlCheck()?.status).toBe("fail");
+    expect(urlCheck()?.details).toBe("Keyword not found in the URL path: /about-us");
+  });
+
+  it("keeps an explicit Homepage choice", async () => {
+    const user = userEvent.setup();
+    fetchAndAnalyzePageMock.mockResolvedValue({ ...pageData, url: "https://example.com/about-us" });
+    render(<App />);
+
+    await analyze(user);
+    await screen.findByRole("button", { name: /new analysis/i });
+
+    expect(urlCheck()?.status).toBe("pass");
+  });
+});

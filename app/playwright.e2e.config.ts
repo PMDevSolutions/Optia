@@ -4,7 +4,8 @@
  * Chrome extensions require a persistent browser context with the extension
  * loaded via --load-extension, which means:
  * - Only Chromium is supported (Firefox/WebKit don't support --load-extension)
- * - Headless mode is not supported — CI runs under xvfb
+ * - Headed by default; CI runs under xvfb. OPTIA_E2E_HEADLESS=1 switches to
+ *   Chromium's new headless mode, which can load extensions
  * - The extension must be built first: `pnpm build`, then `pnpm test:e2e`
  *
  * Adapted from the Aurelius chrome-extension template (battle-tested against

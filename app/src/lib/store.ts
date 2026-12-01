@@ -41,7 +41,8 @@ interface Store extends AppState {
 const defaultSettings: AnalysisSettings = {
   keyword: "",
   secondaryKeywords: "",
-  pageType: "homepage",
+  // Empty means no page type chosen: scoring infers it from the URL (#99).
+  pageType: "",
   language: "en",
   advancedMode: false,
   targetUrl: "",

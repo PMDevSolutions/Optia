@@ -86,7 +86,7 @@ The app uses a strict dark-mode design system. Match these tokens against both F
 - Toggle "Advanced Analysis" ON
 - **Expected elements:**
   - Dark card (`bg-700`) containing:
-    - "Page Type" dropdown with 16 options: Homepage, Category Page, Product Page, Product Software, Blog Post, Landing Page, Contact Page, About Page, Service Page, Portfolio Page, Testimonial Page, Location Page, Legal Page, Event Page, Press/News Page, Job/Career Page
+    - "Page Type" dropdown with "Auto-detect from URL" (the default) followed by 16 page types: Homepage, Category Page, Product Page, Product Software, Blog Post, Landing Page, Contact Page, About Page, Service Page, Portfolio Page, Testimonial Page, Location Page, Legal Page, Event Page, Press/News Page, Job/Career Page
     - "Language" dropdown with 9 options showing flag emojis: 🇺🇸 English, 🇫🇷 French, 🇩🇪 German, 🇪🇸 Spanish, 🇮🇹 Italian, 🇯🇵 Japanese, 🇵🇹 Portuguese, 🇳🇱 Dutch, 🇵🇱 Polish
     - "Secondary Keywords" textarea (3 rows)
 
@@ -184,7 +184,7 @@ For each screen, report on:
 
 1. Toggle "Advanced Analysis" ON
 2. Verify the advanced panel appears with page type, language, secondary keywords
-3. Open page type dropdown — verify all 16 options are present
+3. Open page type dropdown: verify "Auto-detect from URL" is selected by default and all 16 page types are present
 4. Select "Homepage"
 5. Open language dropdown — verify all 9 languages with flag emojis
 6. Select "🇫🇷 French"
@@ -194,7 +194,7 @@ For each screen, report on:
 10. Click "Optimize my SEO"
 11. **Verify** content length check says "300+ words" (homepage threshold, not 600)
 12. **Verify** keyword density check calculates correctly
-13. **Verify** keyphrase-in-introduction check references first paragraph
+13. **Verify** keyphrase-in-introduction check quotes the first paragraph after the H1, not a label or breadcrumb above it
 14. **Verify** H2 keyword check shows H2SelectionList
 15. **Verify** internal/outbound links are in the "Links" category (not "Technical SEO")
 
@@ -259,9 +259,9 @@ Report pass/fail for each:
 - [ ] Confetti fires at score ≥ 70
 - [ ] Keyword persisted per URL host
 - [ ] Advanced options (page type, language, secondary keywords) persist per host
-- [ ] 16 page types in dropdown
+- [ ] "Auto-detect from URL" (default) plus 16 page types in dropdown
 - [ ] 9 languages with flag emojis in dropdown
-- [ ] Content length threshold: 300 for homepage, 600 for other page types
+- [ ] Content length threshold: 300 for homepage, 600 for other page types; with auto-detect, 300 at the site root and 600 elsewhere
 - [ ] Links category exists separately from Technical SEO
 - [ ] ErrorBoundary catches render errors
 

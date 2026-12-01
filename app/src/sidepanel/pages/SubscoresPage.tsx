@@ -18,6 +18,7 @@ import {
   generateAltText,
 } from "@/lib/ai";
 import { getSchemaRecommendations } from "@/lib/schema-recommendations";
+import { getIntroduction } from "@/lib/seo-analyzer";
 import type { SEOCheck } from "@/types/seo";
 
 // Triangle icons for summary pill
@@ -134,7 +135,9 @@ export function SubscoresPage() {
           </ProUpsell>
         );
       }
-      const schemas = getSchemaRecommendations(settings.pageType);
+      // No page type chosen (the default) keeps the homepage schemas this
+      // panel always offered before page types could be left unset.
+      const schemas = getSchemaRecommendations(settings.pageType || "homepage");
       if (schemas.length > 0) {
         return (
           <div className="mt-3">
@@ -155,7 +158,7 @@ export function SubscoresPage() {
               : check.id === "h1-keyword"
                 ? analysis.pageData.h1[0] ?? ""
                 : check.id === "keyword-intro"
-                  ? analysis.pageData.paragraphs[0] ?? ""
+                  ? getIntroduction(analysis.pageData)
                   : check.details ?? "";
 
       const label =

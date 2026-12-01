@@ -1,5 +1,12 @@
 import type { PageSEOData, SEOCheck } from "@/types/seo";
-import { runSEOChecks, groupChecksByCategory } from "./seo-analyzer";
+import {
+  runSEOChecks,
+  groupChecksByCategory,
+  resolvePageType,
+  isHomepageUrl,
+  getIntroduction,
+  GENERAL_PAGE_TYPE,
+} from "./seo-analyzer";
 
 function makePageData(overrides: Partial<PageSEOData> = {}): PageSEOData {
   return {
@@ -181,6 +188,92 @@ describe("runSEOChecks", () => {
       expect(check.status).toBe("pass");
       expect(check.copyable).toBe(false);
     });
+
+    describe("keyword-url with no page type chosen (#99)", () => {
+      it("fails on a non-root URL that lacks the keyword", () => {
+        const checks = runSEOChecks(
+          makePageData({ url: "https://example.com/about-us" }),
+          { keyword: "keywords" },
+        );
+        const check = findCheck(checks, "keyword-url");
+        expect(check.status).toBe("fail");
+        expect(check.details).not.toContain("Homepage");
+        expect(check.details).toContain("/about-us");
+        expect(check.copyable).toBe(true);
+      });
+
+      it("still passes on the site root, with the homepage message", () => {
+        for (const url of ["https://example.com/", "https://example.com"]) {
+          const check = findCheck(runSEOChecks(makePageData({ url }), { keyword: "keywords" }), "keyword-url");
+          expect(check.status, url).toBe("pass");
+          expect(check.details).toBe("Homepage URLs don't need the keyword in the URL.");
+          expect(check.copyable).toBe(false);
+        }
+      });
+
+      it("treats an empty page type like no page type", () => {
+        const checks = runSEOChecks(
+          makePageData({ url: "https://example.com/about-us" }),
+          { keyword: "keywords", pageType: "" },
+        );
+        expect(findCheck(checks, "keyword-url").status).toBe("fail");
+      });
+
+      it("an explicit Homepage choice still wins on a non-root URL", () => {
+        const checks = runSEOChecks(
+          makePageData({ url: "https://example.com/about-us" }),
+          { keyword: "keywords", pageType: "homepage" },
+        );
+        expect(findCheck(checks, "keyword-url").status).toBe("pass");
+      });
+    });
+
+    describe("keyword-url matching", () => {
+      const urlCheck = (url: string, keyword: string, secondaryKeywords?: string) =>
+        findCheck(runSEOChecks(makePageData({ url }), { keyword, secondaryKeywords }), "keyword-url");
+
+      it("matches a multi-word keyword against a hyphenated slug", () => {
+        expect(urlCheck("https://example.com/baltimore-seo", "Baltimore SEO").status).toBe("pass");
+      });
+
+      it("ignores word order: Baltimore SEO matches /services/seo-baltimore", () => {
+        expect(urlCheck("https://pmds.info/services/seo-baltimore", "Baltimore SEO").status).toBe("pass");
+      });
+
+      it("reads underscores, dots and slashes as spaces", () => {
+        expect(urlCheck("https://example.com/seo_tools.html", "seo tools").status).toBe("pass");
+        expect(urlCheck("https://example.com/seo/tools/", "seo tools").status).toBe("pass");
+      });
+
+      it("decodes the path before matching", () => {
+        expect(urlCheck("https://example.com/caf%C3%A9-menu", "café menu").status).toBe("pass");
+        expect(urlCheck("https://example.com/coffee%20shop", "coffee shop").status).toBe("pass");
+      });
+
+      it("never matches the host", () => {
+        expect(urlCheck("https://baltimore-seo.example.com/contact", "Baltimore SEO").status).toBe("fail");
+      });
+
+      it("needs every content word, not just one", () => {
+        expect(urlCheck("https://example.com/services/seo", "Baltimore SEO").status).toBe("fail");
+      });
+
+      it("drops function words from the keyphrase", () => {
+        expect(urlCheck("https://example.com/seo-baltimore", "SEO in Baltimore").status).toBe("pass");
+      });
+
+      it("does not match part of a word", () => {
+        expect(urlCheck("https://example.com/seoul-travel", "seo").status).toBe("fail");
+      });
+
+      it("passes when a secondary keyword is in the path", () => {
+        expect(urlCheck("https://example.com/local-search", "Baltimore SEO", "local search").status).toBe("pass");
+      });
+
+      it("says 'in any order' in the description", () => {
+        expect(urlCheck("https://example.com/x", "Baltimore SEO").description).toContain("in any order");
+      });
+    });
   });
 
   describe("Content checks", () => {
@@ -275,38 +368,127 @@ describe("runSEOChecks", () => {
       expect(findCheck(checks2, "word-count").status).toBe("fail");
     });
 
-    it("keyword-density: passes for density within 0.5%-2.5%", () => {
-      // 10 occurrences of "seo" in 800 words = 1.25%
-      const paragraph =
-        "seo ".repeat(10) + "other ".repeat(90);
-      const checks = runSEOChecks(
-        makePageData({ paragraphs: [paragraph], wordCount: 800 }),
-        { keyword: "seo" },
+    it("word-count: with no page type chosen, a non-root URL uses 600 (#99)", () => {
+      const check = findCheck(
+        runSEOChecks(makePageData({ url: "https://example.com/services/seo", wordCount: 400 }), {
+          keyword: "keywords",
+        }),
+        "word-count",
       );
-      expect(findCheck(checks, "keyword-density").status).toBe("pass");
+      expect(check.status).toBe("fail");
+      expect(check.title).toContain("600+");
     });
 
-    it("keyword-density: warns when keyword present but outside range", () => {
-      // 1 occurrence in 800 words = 0.125% (below 0.5%)
-      const checks = runSEOChecks(
-        makePageData({
-          paragraphs: ["One mention of seo in a long text."],
-          wordCount: 800,
+    it("word-count: with no page type chosen, the site root uses 300", () => {
+      const check = findCheck(
+        runSEOChecks(makePageData({ url: "https://example.com/", wordCount: 400 }), {
+          keyword: "keywords",
         }),
-        { keyword: "seo" },
+        "word-count",
       );
-      expect(findCheck(checks, "keyword-density").status).toBe("warning");
+      expect(check.status).toBe("pass");
+      expect(check.title).toContain("300+");
     });
 
-    it("keyword-density: fails when keyword count is zero", () => {
-      const checks = runSEOChecks(
-        makePageData({
-          paragraphs: ["No relevant term here at all."],
-          wordCount: 800,
-        }),
-        { keyword: "keywords" },
-      );
-      expect(findCheck(checks, "keyword-density").status).toBe("fail");
+    describe("keyword-density", () => {
+      // 18 words per sentence; the keyphrase words appear only where placed.
+      const filler = (n: number) =>
+        Array.from({ length: n }, () =>
+          "Good local pages answer the questions a nearby visitor brings with them in plain and useful words today.",
+        ).join(" ");
+      const density = (paragraphs: string[], keyword = "Baltimore SEO", extra: Partial<PageSEOData> = {}) =>
+        findCheck(runSEOChecks(makePageData({ paragraphs, ...extra }), { keyword }), "keyword-density");
+
+      it("is titled for the 0.5%-3% range", () => {
+        expect(density([filler(1)]).title).toBe("Keyphrase density is in range (0.5%-3%)");
+      });
+
+      it("passes inside the range and shows occurrences, content words and the percentage", () => {
+        // 2 matching sentences of 9 words + 9 filler sentences of 18 words = 180 words, 2 hits = 1.11%
+        const check = density([
+          "Our Baltimore SEO work starts with your Google profile.",
+          "We explain SEO for Baltimore owners in plain English.",
+          filler(9),
+        ]);
+        expect(check.status).toBe("pass");
+        expect(check.details).toBe("2 occurrences in 180 content words: 1.11%.");
+      });
+
+      it("counts the keyphrase words in any order within one sentence", () => {
+        const check = density(["Most Baltimore small businesses do not need a national SEO campaign.", filler(3)]);
+        expect(check.details).toMatch(/^1 occurrence in /);
+      });
+
+      it("does not count the words when they sit in different sentences", () => {
+        const check = density(["We work in Baltimore.", "We also do SEO.", filler(3)]);
+        expect(check.status).toBe("fail");
+        expect(check.details).toContain("never appears");
+      });
+
+      it("counts a sentence twice when it holds every word twice", () => {
+        const check = density(["Baltimore SEO is not national SEO for Baltimore.", filler(10)]);
+        expect(check.details).toMatch(/^2 occurrences in /);
+      });
+
+      it("drops function words from the keyphrase but never all of them", () => {
+        expect(density(["Our Baltimore SEO team.", filler(5)], "SEO in Baltimore").details).toMatch(/^1 occurrence/);
+        // "in the" is all function words, so both words stay.
+        expect(density(["Stay in the loop.", "Nothing else here matters much."], "in the").details).toMatch(
+          /^1 occurrence in 9 content words/,
+        );
+      });
+
+      it("divides by the content words, not the whole page word count", () => {
+        // wordCount (whole body) is huge; density must ignore it.
+        const check = density(["You searched for Baltimore SEO today.", filler(9)], "Baltimore SEO", { wordCount: 5000 });
+        expect(check.details).toContain("in 168 content words");
+        expect(check.status).toBe("pass");
+      });
+
+      it("passes at exactly 0.5% and exactly 3%", () => {
+        // 1 hit in 200 words = 0.5%
+        const twoHundred = ["Baltimore SEO.", filler(11)];
+        expect(density(twoHundred).details).toBe("1 occurrence in 200 content words: 0.50%.");
+        expect(density(twoHundred).status).toBe("pass");
+        // 3 hits in 100 words = 3%
+        const hundred = ["Baltimore SEO.", "Baltimore SEO.", "Baltimore SEO.", filler(5), "One two three four."];
+        expect(density(hundred).details).toBe("3 occurrences in 100 content words: 3.00%.");
+        expect(density(hundred).status).toBe("pass");
+      });
+
+      it("warns under 0.5% as too sparse", () => {
+        const check = density(["Baltimore SEO.", filler(20)]);
+        expect(check.status).toBe("warning");
+        expect(check.details).toContain("Under 0.5%");
+      });
+
+      it("warns over 3% as too many", () => {
+        const check = density(["Baltimore SEO here.", "Baltimore SEO there.", "Baltimore SEO everywhere.", filler(1)]);
+        expect(check.status).toBe("warning");
+        expect(check.details).toContain("Over 3%");
+      });
+
+      it("fails only when the keyphrase never appears", () => {
+        expect(density([filler(5)]).status).toBe("fail");
+      });
+
+      it("fails with a plain message when there is no main content", () => {
+        const check = density([]);
+        expect(check.status).toBe("fail");
+        expect(check.details).toBe("No main content paragraphs found to measure.");
+      });
+
+      it("counts the primary keyword only, as before", () => {
+        expect(
+          findCheck(
+            runSEOChecks(makePageData({ paragraphs: ["Local search help.", filler(3)] }), {
+              keyword: "Baltimore SEO",
+              secondaryKeywords: "local search",
+            }),
+            "keyword-density",
+          ).status,
+        ).toBe("fail");
+      });
     });
 
     it("keyword-intro: passes when keyword in first paragraph", () => {
@@ -317,6 +499,61 @@ describe("runSEOChecks", () => {
         { keyword: "keywords" },
       );
       expect(findCheck(checks, "keyword-intro").status).toBe("pass");
+    });
+
+    describe("keyword-intro reads the introduction, not the first <p> (#98)", () => {
+      it("uses the extracted introduction even when paragraphs[0] is a label", () => {
+        const check = findCheck(
+          runSEOChecks(
+            makePageData({
+              paragraphs: ["SEO Services", "You searched for Baltimore SEO."],
+              introduction: "You searched for Baltimore SEO.",
+            }),
+            { keyword: "Baltimore SEO" },
+          ),
+          "keyword-intro",
+        );
+        expect(check.status).toBe("pass");
+      });
+
+      it("fails when the introduction lacks the keyword, even if a later paragraph has it", () => {
+        const check = findCheck(
+          runSEOChecks(
+            makePageData({
+              paragraphs: ["Welcome to our site, glad you are here.", "Baltimore SEO is what we do."],
+              introduction: "Welcome to our site, glad you are here.",
+            }),
+            { keyword: "Baltimore SEO" },
+          ),
+          "keyword-intro",
+        );
+        expect(check.status).toBe("fail");
+      });
+
+      it("shows an excerpt of the paragraph it read", () => {
+        const introduction =
+          "You searched for Baltimore SEO. You probably found a long list of agencies that all promise the top spot on Google.";
+        const check = findCheck(
+          runSEOChecks(makePageData({ introduction }), { keyword: "Baltimore SEO" }),
+          "keyword-intro",
+        );
+        expect(check.details).toMatch(/^Keyword found in the introduction: "You searched for Baltimore SEO\./);
+        expect(check.details!.endsWith('..."')).toBe(true);
+      });
+
+      it("fails plainly when no introduction was found", () => {
+        const check = findCheck(
+          runSEOChecks(makePageData({ introduction: "", paragraphs: [] }), { keyword: "Baltimore SEO" }),
+          "keyword-intro",
+        );
+        expect(check.status).toBe("fail");
+        expect(check.details).toBe("No introduction paragraph found in the main content.");
+      });
+
+      it("getIntroduction falls back to paragraphs[0] for older data", () => {
+        expect(getIntroduction(makePageData({ paragraphs: ["Older first paragraph."] }))).toBe("Older first paragraph.");
+        expect(getIntroduction(makePageData({ paragraphs: ["Older first paragraph."], introduction: "Newer." }))).toBe("Newer.");
+      });
     });
 
     it("h2-keyword: passes when at least one H2 has keyword", () => {
@@ -447,14 +684,82 @@ describe("runSEOChecks", () => {
       expect(findCheck(checks, "next-gen-images").status).toBe("pass");
     });
 
-    it("image-file-size: warns when no file size data is available", () => {
-      const checks = runSEOChecks(
-        makePageData({ imageFileSizes: [] }),
-        defaultOptions,
-      );
-      const check = findCheck(checks, "image-file-size");
-      expect(check.status).toBe("warning");
-      expect(check.details).toContain("Unable to verify");
+    describe("image-file-size (#100)", () => {
+      const img = (src: string) => ({ src, alt: "x", width: 100, height: 100 });
+      const sizeCheck = (overrides: Partial<PageSEOData>) =>
+        findCheck(runSEOChecks(makePageData(overrides), defaultOptions), "image-file-size");
+
+      it("passes and says so when the page has no images", () => {
+        const check = sizeCheck({ images: [], imageFileSizes: [] });
+        expect(check.status).toBe("pass");
+        expect(check.details).toContain("No images found");
+        expect(check.details).toContain("0 of 0 images");
+      });
+
+      it("warns plainly when images exist but none could be measured, without dev mode wording", () => {
+        const check = sizeCheck({
+          images: [img("https://cdn.example.net/a.jpg"), img("https://cdn.example.net/b.jpg")],
+          imageFileSizes: [
+            { src: "https://cdn.example.net/a.jpg", sizeBytes: null },
+            { src: "https://cdn.example.net/b.jpg", sizeBytes: null },
+          ],
+        });
+        expect(check.status).toBe("warning");
+        expect(check.details).toContain("Sizes were read for 0 of 2 images.");
+        expect(check.details).not.toMatch(/dev mode/i);
+      });
+
+      it("treats a size of 0 as unmeasured, never as 0 bytes", () => {
+        const check = sizeCheck({
+          images: [img("https://cdn.example.net/a.jpg")],
+          imageFileSizes: [{ src: "https://cdn.example.net/a.jpg", sizeBytes: 0 }],
+        });
+        expect(check.status).toBe("warning");
+        expect(check.details).toContain("0 of 1 image.");
+      });
+
+      it("passes when every measured image is under 500KB and says how many were measured", () => {
+        const check = sizeCheck({
+          images: [img("https://example.com/a.webp"), img("https://cdn.example.net/b.jpg")],
+          imageFileSizes: [
+            { src: "https://example.com/a.webp", sizeBytes: 80_000 },
+            { src: "https://cdn.example.net/b.jpg", sizeBytes: null },
+          ],
+        });
+        expect(check.status).toBe("pass");
+        expect(check.details).toBe("All measured images are under 500KB. Sizes were read for 1 of 2 images.");
+      });
+
+      it("says 'All images are under 500KB.' when all were measured", () => {
+        const check = sizeCheck({
+          images: [img("https://example.com/a.webp")],
+          imageFileSizes: [{ src: "https://example.com/a.webp", sizeBytes: 80_000 }],
+        });
+        expect(check.details).toBe("All images are under 500KB. Sizes were read for 1 of 1 image.");
+      });
+
+      it("warns over 500KB and names the largest images first", () => {
+        const check = sizeCheck({
+          images: [img("https://example.com/a.webp"), img("https://example.com/hero.jpg"), img("https://example.com/team.png")],
+          imageFileSizes: [
+            { src: "https://example.com/a.webp", sizeBytes: 80_000 },
+            { src: "https://example.com/team.png", sizeBytes: 600 * 1024 },
+            { src: "https://example.com/hero.jpg", sizeBytes: 900 * 1024 },
+          ],
+        });
+        expect(check.status).toBe("warning");
+        expect(check.details).toBe(
+          "2 images exceed 500KB: hero.jpg (900 KB), team.png (600 KB). Sizes were read for 3 of 3 images.",
+        );
+      });
+
+      it("treats exactly 500KB as within the limit", () => {
+        const check = sizeCheck({
+          images: [img("https://example.com/a.jpg")],
+          imageFileSizes: [{ src: "https://example.com/a.jpg", sizeBytes: 500 * 1024 }],
+        });
+        expect(check.status).toBe("pass");
+      });
     });
 
     it("image-file-size: passes when all under 500KB", () => {
@@ -638,6 +943,31 @@ describe("runSEOChecks", () => {
         expect(existsSync(file), `${check.id} → ${check.learnMoreUrl}`).toBe(true);
       }
     });
+  });
+});
+
+describe("resolvePageType (#99)", () => {
+  it("uses an explicit choice whatever the URL", () => {
+    expect(resolvePageType("blog-post", "https://example.com/")).toBe("blog-post");
+    expect(resolvePageType("homepage", "https://example.com/services/seo")).toBe("homepage");
+  });
+
+  it("infers homepage for the site root when nothing was chosen", () => {
+    expect(resolvePageType(undefined, "https://example.com/")).toBe("homepage");
+    expect(resolvePageType("", "https://example.com")).toBe("homepage");
+    expect(resolvePageType("  ", "https://example.com/?utm_source=x#top")).toBe("homepage");
+    expect(resolvePageType(undefined, "https://example.com/index.html")).toBe("homepage");
+  });
+
+  it("infers a general page for every other URL", () => {
+    expect(resolvePageType(undefined, "https://example.com/services/seo-baltimore")).toBe(GENERAL_PAGE_TYPE);
+    expect(resolvePageType("", "https://example.com/blog/")).toBe(GENERAL_PAGE_TYPE);
+    expect(resolvePageType(undefined, "not a url")).toBe(GENERAL_PAGE_TYPE);
+  });
+
+  it("isHomepageUrl reads the path only", () => {
+    expect(isHomepageUrl("https://blog.example.com/")).toBe(true);
+    expect(isHomepageUrl("https://example.com/about")).toBe(false);
   });
 });
 

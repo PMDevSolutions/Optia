@@ -1,7 +1,7 @@
 import { useEffect, useCallback } from "react";
 import { useStore } from "@/lib/store";
 import { useEntitlementStore } from "@/lib/entitlement-store";
-import { runSEOChecks } from "@/lib/seo-analyzer";
+import { runSEOChecks, getIntroduction } from "@/lib/seo-analyzer";
 import { calculateAnalysis } from "@/lib/scoring";
 import { fetchAndAnalyzePage } from "@/lib/fetch-page";
 import { detectLanguage } from "@/lib/languages";
@@ -106,7 +106,8 @@ function getCheckContext(check: SEOCheck, analysis: SEOAnalysis): string {
     case "meta-description-keyword": return analysis.pageData.metaDescription;
     case "keyword-url": return analysis.pageData.url;
     case "h1-keyword": return analysis.pageData.h1[0] ?? "";
-    case "keyword-intro": return analysis.pageData.paragraphs[0] ?? "";
+    // The same paragraph the check read, never just the first <p> (#98).
+    case "keyword-intro": return getIntroduction(analysis.pageData);
     default: return check.details ?? "";
   }
 }
@@ -373,6 +374,8 @@ export default function App() {
         }
       }
 
+      // An empty pageType (the default) means no page type was chosen: the
+      // analyzer infers homepage or general page from the URL (#99).
       const checks = runSEOChecks(pageData, {
         keyword: settings.keyword,
         secondaryKeywords: settings.secondaryKeywords,

@@ -1,10 +1,73 @@
 import type { PageSEOData, SEOCheck, CheckCategory } from "@/types/seo";
 import { getLearnMoreUrl } from "@/lib/docs-links";
+import {
+  decodedUrlPath,
+  isDensityTooHigh,
+  isDensityTooLow,
+  measureKeyphraseDensity,
+  urlPathContainsKeyphrase,
+} from "@/lib/keyphrase";
 
-interface AnalyzerOptions {
+export interface AnalyzerOptions {
   keyword: string;
   secondaryKeywords?: string;
+  /**
+   * The page type the user chose (Pro advanced options). Empty or absent
+   * means "not chosen": the type is inferred from the URL (resolvePageType).
+   */
   pageType?: string;
+}
+
+/** The inferred type of any page that is not the site root. */
+export const GENERAL_PAGE_TYPE = "page";
+
+/** True for the site root: an empty path, "/", or a root index file. */
+export function isHomepageUrl(url: string): boolean {
+  let path: string;
+  try {
+    path = new URL(url).pathname;
+  } catch {
+    return false;
+  }
+  return path === "" || path === "/" || /^\/index\.(?:html?|php)$/i.test(path);
+}
+
+/**
+ * The page type to score against: the user's explicit choice when there is
+ * one, otherwise "homepage" for the site root and GENERAL_PAGE_TYPE for
+ * every other URL (#99).
+ */
+export function resolvePageType(pageType: string | undefined, url: string): string {
+  const chosen = pageType?.trim();
+  if (chosen) return chosen;
+  return isHomepageUrl(url) ? "homepage" : GENERAL_PAGE_TYPE;
+}
+
+/**
+ * The paragraph the introduction check reads. The AI suggestion for that
+ * check must send this same paragraph.
+ */
+export function getIntroduction(data: PageSEOData): string {
+  return data.introduction ?? data.paragraphs[0] ?? "";
+}
+
+const IMAGE_SIZE_LIMIT_BYTES = 500 * 1024;
+
+function excerpt(text: string, max = 90): string {
+  return text.length > max ? `${text.slice(0, max).trimEnd()}...` : text;
+}
+
+function fileName(url: string): string {
+  try {
+    const parts = new URL(url).pathname.split("/").filter(Boolean);
+    return parts.length > 0 ? decodeURIComponent(parts[parts.length - 1]) : url;
+  } catch {
+    return url;
+  }
+}
+
+function plural(count: number, one: string, many: string): string {
+  return `${count} ${count === 1 ? one : many}`;
 }
 
 function containsKeywordWB(text: string, keyword: string): boolean {
@@ -21,7 +84,9 @@ export function runSEOChecks(
   data: PageSEOData,
   options: AnalyzerOptions,
 ): SEOCheck[] {
-  const { keyword, pageType } = options;
+  const { keyword } = options;
+  const pageType = resolvePageType(options.pageType, data.url);
+  const isHomepage = pageType === "homepage";
   const secondaryKws = (options.secondaryKeywords ?? "")
     .split(/[\n,]/)
     .map((s) => s.trim())
@@ -108,21 +173,25 @@ export function runSEOChecks(
     copyable: true,
   });
 
+  // The path only (never the host), with "-", "_", "/" and "." read as
+  // spaces; every content word of the keyphrase must be there, in any order.
+  const urlPath = decodedUrlPath(data.url) || data.url;
+  const urlHasKeyword = [keyword, ...secondaryKws].some(
+    (kw) => kw.trim() !== "" && urlPathContainsKeyphrase(data.url, kw),
+  );
   checks.push({
     id: "keyword-url",
     title: "URL contains target keyword",
-    description: `The URL slug should contain your keyword "${keyword}".`,
-    status:
-      pageType === "homepage"
-        ? "pass"
-        : containsAnyKeyword(data.url, keyword, secondaryKws) ? "pass" : "fail",
+    description: `The URL path should contain every word of your keyword "${keyword}", in any order.`,
+    status: isHomepage ? "pass" : urlHasKeyword ? "pass" : "fail",
     priority: "medium",
     category: "meta",
-    details:
-      pageType === "homepage"
-        ? "Homepage URLs don't need the keyword in the URL."
-        : `URL: ${data.url}`,
-    copyable: pageType !== "homepage",
+    details: isHomepage
+      ? "Homepage URLs don't need the keyword in the URL."
+      : urlHasKeyword
+        ? `Keyword found in the URL path: ${urlPath}`
+        : `Keyword not found in the URL path: ${urlPath}`,
+    copyable: !isHomepage,
   });
 
   // --- CONTENT ---
@@ -197,7 +266,7 @@ export function runSEOChecks(
     details: `H1: ${data.h1.length}, H2: ${data.h2.length}, H3: ${data.h3.length}, H4: ${data.h4.length}`,
   });
 
-  const minWords = pageType === "homepage" ? 300 : 600;
+  const minWords = isHomepage ? 300 : 600;
   checks.push({
     id: "word-count",
     title: `Page has sufficient content (${minWords}+ words)`,
@@ -208,40 +277,55 @@ export function runSEOChecks(
     details: `Page has ${data.wordCount} words.`,
   });
 
-  // Keyphrase density
-  const bodyTextLower = data.paragraphs.join(" ").toLowerCase();
-  const kwLower = keyword.toLowerCase();
-  const kwRegex = new RegExp(`\\b${kwLower.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "gi");
-  const kwMatches = bodyTextLower.match(kwRegex);
-  const kwCount = kwMatches?.length ?? 0;
-  const totalWords = data.wordCount || 1;
-  const density = (kwCount / totalWords) * 100;
-  const densityOk = density >= 0.5 && density <= 2.5;
+  // Keyphrase density, Yoast's method: one occurrence per sentence that holds
+  // every content word of the keyphrase (in any order), divided by the word
+  // count of the same main-content paragraphs the sentences come from.
+  const densityResult = measureKeyphraseDensity(data.paragraphs, keyword);
+  const { occurrences, words: contentWords } = densityResult;
+  const densityTooLow = isDensityTooLow(densityResult);
+  const densityTooHigh = isDensityTooHigh(densityResult);
+  const densitySummary = `${plural(occurrences, "occurrence", "occurrences")} in ${plural(contentWords, "content word", "content words")}: ${densityResult.density.toFixed(2)}%.`;
 
   checks.push({
     id: "keyword-density",
-    title: "Keyphrase density is optimal (0.5%-2.5%)",
-    description: "Keyphrase should appear naturally, not too sparse or stuffed.",
-    status: densityOk ? "pass" : kwCount > 0 ? "warning" : "fail",
+    title: "Keyphrase density is in range (0.5%-3%)",
+    description:
+      "Counts each sentence of your main content that contains every word of the keyphrase, in any order, against the words in that content.",
+    status:
+      occurrences === 0
+        ? "fail"
+        : densityTooLow || densityTooHigh
+          ? "warning"
+          : "pass",
     priority: "medium",
     category: "content",
-    details: `Keyphrase density: ${density.toFixed(2)}% (${kwCount} occurrences in ${totalWords} words).`,
+    details:
+      contentWords === 0
+        ? "No main content paragraphs found to measure."
+        : occurrences === 0
+          ? `${densitySummary} The keyphrase never appears in the main content.`
+          : densityTooLow
+            ? `${densitySummary} Under 0.5%: use the keyphrase a few more times.`
+            : densityTooHigh
+              ? `${densitySummary} Over 3%: the keyphrase repeats too often. Vary the wording.`
+              : densitySummary,
   });
 
-  // Keyphrase in introduction
-  const firstParagraph = data.paragraphs[0] ?? "";
+  // Keyphrase in introduction: the first main-content paragraph after the H1
+  const introduction = getIntroduction(data);
+  const introHasKeyword =
+    introduction !== "" && containsAnyKeyword(introduction, keyword, secondaryKws);
   checks.push({
     id: "keyword-intro",
     title: "Keyphrase appears in introduction",
-    description: "The target keyword should appear in the first paragraph of your content.",
-    status: containsAnyKeyword(firstParagraph, keyword, secondaryKws) ? "pass" : "fail",
+    description:
+      "The target keyword should appear in the first paragraph of your main content, the one after the H1.",
+    status: introHasKeyword ? "pass" : "fail",
     priority: "medium",
     category: "content",
-    details: firstParagraph
-      ? containsAnyKeyword(firstParagraph, keyword, secondaryKws)
-        ? "Keyword found in first paragraph."
-        : "Keyword not found in first paragraph."
-      : "No paragraphs found on page.",
+    details: introduction
+      ? `${introHasKeyword ? "Keyword found" : "Keyword not found"} in the introduction: "${excerpt(introduction)}"`
+      : "No introduction paragraph found in the main content.",
     copyable: true,
   });
 
@@ -340,28 +424,44 @@ export function runSEOChecks(
         : `${nextGenCount}/${totalImages} images (${nextGenPct.toFixed(0)}%) use next-gen formats.`,
   });
 
-  // Image file size
-  const oversizedImages = data.imageFileSizes.filter(
-    (img) => img.sizeBytes !== null && img.sizeBytes > 500 * 1024,
+  // Image file size (#100). A size of null (or 0) means the browser would not
+  // report it, typically a cross-origin image without Timing-Allow-Origin:
+  // unmeasured, never 0 bytes.
+  const imagesOnPage = Math.max(data.images.length, data.imageFileSizes.length);
+  const measuredImages = data.imageFileSizes.filter(
+    (img): img is { src: string; sizeBytes: number } =>
+      img.sizeBytes !== null && img.sizeBytes > 0,
   );
+  const oversizedImages = measuredImages
+    .filter((img) => img.sizeBytes > IMAGE_SIZE_LIMIT_BYTES)
+    .sort((a, b) => b.sizeBytes - a.sizeBytes);
+  const measuredNote = `Sizes were read for ${measuredImages.length} of ${plural(imagesOnPage, "image", "images")}.`;
+  const largestList = oversizedImages
+    .slice(0, 3)
+    .map((img) => `${fileName(img.src)} (${Math.round(img.sizeBytes / 1024)} KB)`)
+    .join(", ");
   checks.push({
     id: "image-file-size",
     title: "Images are under 500KB",
     description: "Large images slow down page load. Keep images under 500KB.",
     status:
-      data.imageFileSizes.length === 0
-        ? "warning"
-        : oversizedImages.length === 0
-          ? "pass"
-          : "warning",
+      imagesOnPage === 0
+        ? "pass"
+        : measuredImages.length === 0 || oversizedImages.length > 0
+          ? "warning"
+          : "pass",
     priority: "medium",
     category: "images",
     details:
-      data.imageFileSizes.length === 0
-        ? "No image file size data available. Unable to verify in dev mode."
-        : oversizedImages.length === 0
-          ? "All images are under 500KB."
-          : `${oversizedImages.length} image(s) exceed 500KB.`,
+      imagesOnPage === 0
+        ? "No images found on page, so there is nothing to measure (0 of 0 images)."
+        : measuredImages.length === 0
+          ? `${measuredNote} The browser does not report the size of images from other domains that don't send a Timing-Allow-Origin header, or of images that have not loaded yet.`
+          : oversizedImages.length > 0
+            ? `${plural(oversizedImages.length, "image exceeds", "images exceed")} 500KB: ${largestList}${oversizedImages.length > 3 ? ", and more" : ""}. ${measuredNote}`
+            : measuredImages.length === imagesOnPage
+              ? `All images are under 500KB. ${measuredNote}`
+              : `All measured images are under 500KB. ${measuredNote}`,
   });
 
   // OG image

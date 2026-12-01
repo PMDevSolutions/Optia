@@ -41,6 +41,12 @@ describe("useStore", () => {
     });
   });
 
+  it("ships with no page type chosen, so scoring infers it from the URL (#99)", async () => {
+    vi.resetModules();
+    const fresh = await import("./store");
+    expect(fresh.useStore.getState().settings.pageType).toBe("");
+  });
+
   it("setView changes the current view", () => {
     useStore.getState().setView("score");
     expect(useStore.getState().view).toBe("score");

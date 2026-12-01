@@ -9,6 +9,8 @@
  * - optionsPage: the options UI opened as a page
  *
  * Requires a build in ./dist (override with EXTENSION_PATH).
+ * Headed by default (CI runs under xvfb). OPTIA_E2E_HEADLESS=1 runs Chromium's
+ * new headless mode, which loads extensions, so no window opens locally.
  */
 
 import {
@@ -21,6 +23,7 @@ import {
 import { resolve } from "path";
 
 const EXTENSION_DIR = resolve(process.env.EXTENSION_PATH || "./dist");
+const HEADLESS = process.env.OPTIA_E2E_HEADLESS === "1";
 
 interface ExtensionFixtures {
   extensionContext: BrowserContext;
@@ -39,7 +42,10 @@ async function serviceWorkerFor(context: BrowserContext): Promise<Worker> {
 export const test = base.extend<ExtensionFixtures>({
   extensionContext: async ({}, use) => {
     const context = await chromium.launchPersistentContext("", {
-      headless: false,
+      headless: HEADLESS,
+      // The "chromium" channel's headless mode is full Chrome; the default
+      // headless shell cannot load extensions.
+      ...(HEADLESS ? { channel: "chromium" } : {}),
       args: [
         `--disable-extensions-except=${EXTENSION_DIR}`,
         `--load-extension=${EXTENSION_DIR}`,

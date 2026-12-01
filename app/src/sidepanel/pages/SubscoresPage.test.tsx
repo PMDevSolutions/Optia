@@ -1,8 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { useStore } from "@/lib/store";
 import { useCheckoutStore } from "@/lib/checkout-store";
 import { useEntitlementStore } from "@/lib/entitlement-store";
 import { getSchemaRecommendations } from "@/lib/schema-recommendations";
+import { generateRecommendation } from "@/lib/ai";
 import { SubscoresPage } from "./SubscoresPage";
 import type { SEOAnalysis, PageSEOData, SEOCheck, SchemaRecommendation } from "@/types/seo";
 
@@ -300,6 +301,19 @@ describe("SubscoresPage", () => {
       ).not.toBeInTheDocument();
     });
 
+    it("offers the homepage schemas when no page type was chosen, as before", () => {
+      useEntitlementStore.setState({ canUseSchema: true });
+      vi.mocked(getSchemaRecommendations).mockReturnValue([testSchema]);
+      useStore.setState({
+        analysis: schemaAnalysis,
+        activeCategory: "meta",
+        settings: { ...useStore.getState().settings, pageType: "" },
+      });
+      render(<SubscoresPage />);
+
+      expect(getSchemaRecommendations).toHaveBeenCalledWith("homepage");
+    });
+
     it("renders SchemaDisplay when canUseSchema is true", () => {
       useEntitlementStore.setState({ canUseSchema: true });
       vi.mocked(getSchemaRecommendations).mockReturnValue([testSchema]);
@@ -371,6 +385,45 @@ describe("SubscoresPage", () => {
 
   // ── AI regenerate widgets track useCanUseAI() ──
   describe("AI recommendation widgets", () => {
+    it("sends the introduction the check read, not the first <p>, as the intro context (#98)", async () => {
+      setFreeAiAvailable();
+      const introCheck: SEOCheck = {
+        id: "keyword-intro",
+        title: "Keyphrase appears in introduction",
+        description: "test",
+        status: "fail",
+        priority: "medium",
+        category: "content",
+        details: "Keyword not found in the introduction",
+        copyable: true,
+      };
+      useStore.setState({
+        activeCategory: "content",
+        analysis: {
+          ...mockAnalysis,
+          pageData: {
+            ...mockPageData,
+            paragraphs: ["SEO Services", "You searched for a better agency."],
+            introduction: "You searched for a better agency.",
+          },
+          categories: [
+            { category: "content", label: "Content Analysis", score: 0, passed: 0, total: 1, checks: [introCheck] },
+          ],
+        },
+      });
+      render(<SubscoresPage />);
+
+      fireEvent.click(screen.getByTitle("Regenerate"));
+      await waitFor(() =>
+        expect(generateRecommendation).toHaveBeenCalledWith(
+          "keyword-intro",
+          "seo",
+          "You searched for a better agency.",
+          expect.anything(),
+        ),
+      );
+    });
+
     it("disables the regenerate control when AI is locked", () => {
       setFreeAiLocked();
       useStore.setState({ analysis: mockAnalysis, activeCategory: "meta" });

@@ -156,6 +156,24 @@ describe("SetupPage", () => {
     expect(pageTypeSelect).toHaveValue("homepage");
   });
 
+  it("defaults the page type select to auto-detect", () => {
+    setProEntitlement();
+    useStore.setState({
+      settings: {
+        keyword: "",
+        secondaryKeywords: "",
+        pageType: "",
+        language: "en",
+        advancedMode: true,
+        targetUrl: "",
+      },
+    });
+    render(<SetupPage onAnalyze={onAnalyze} />);
+    const pageTypeSelect = screen.getByLabelText(/page type/i);
+    expect(pageTypeSelect).toHaveValue("");
+    expect(screen.getByRole("option", { name: "Auto-detect from URL" })).toBeInTheDocument();
+  });
+
   it("shows the language select in the settings panel for Pro users", async () => {
     setProEntitlement();
     const { userEvent } = await import("@testing-library/user-event");
