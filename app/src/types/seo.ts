@@ -17,7 +17,19 @@ export interface PageSEOData {
   internalLinks: number;
   externalLinks: number;
   lang: string;
+  /**
+   * Main-content paragraphs in document order: no navigation, site header or
+   * footer, sidebar, dialog or cookie banner text, and no short label-like
+   * fragments. The keyphrase density check reads these.
+   */
   paragraphs: string[];
+  /**
+   * The introduction: the first main-content paragraph at or after the H1.
+   * The keyword-intro check and its AI suggestion both read it, through
+   * getIntroduction() in seo-analyzer.ts, which falls back to paragraphs[0]
+   * for data saved before the field existed.
+   */
+  introduction?: string;
   resources: { js: string[]; css: string[] };
   schemaMarkup: { types: string[]; count: number };
   ogImage: string;

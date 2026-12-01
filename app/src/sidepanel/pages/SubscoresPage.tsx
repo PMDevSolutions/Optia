@@ -18,6 +18,7 @@ import {
   generateAltText,
 } from "@/lib/ai";
 import { getSchemaRecommendations } from "@/lib/schema-recommendations";
+import { getIntroduction } from "@/lib/seo-analyzer";
 import type { SEOCheck } from "@/types/seo";
 
 // Triangle icons for summary pill
@@ -157,7 +158,7 @@ export function SubscoresPage() {
               : check.id === "h1-keyword"
                 ? analysis.pageData.h1[0] ?? ""
                 : check.id === "keyword-intro"
-                  ? analysis.pageData.paragraphs[0] ?? ""
+                  ? getIntroduction(analysis.pageData)
                   : check.details ?? "";
 
       const label =

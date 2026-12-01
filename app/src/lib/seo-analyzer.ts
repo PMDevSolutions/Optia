@@ -37,6 +37,18 @@ export function resolvePageType(pageType: string | undefined, url: string): stri
   return isHomepageUrl(url) ? "homepage" : GENERAL_PAGE_TYPE;
 }
 
+/**
+ * The paragraph the introduction check reads. The AI suggestion for that
+ * check must send this same paragraph.
+ */
+export function getIntroduction(data: PageSEOData): string {
+  return data.introduction ?? data.paragraphs[0] ?? "";
+}
+
+function excerpt(text: string, max = 90): string {
+  return text.length > max ? `${text.slice(0, max).trimEnd()}...` : text;
+}
+
 function containsKeywordWB(text: string, keyword: string): boolean {
   const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return new RegExp(`\\b${escaped}\\b`, "i").test(text);
@@ -264,20 +276,21 @@ export function runSEOChecks(
     details: `Keyphrase density: ${density.toFixed(2)}% (${kwCount} occurrences in ${totalWords} words).`,
   });
 
-  // Keyphrase in introduction
-  const firstParagraph = data.paragraphs[0] ?? "";
+  // Keyphrase in introduction: the first main-content paragraph after the H1
+  const introduction = getIntroduction(data);
+  const introHasKeyword =
+    introduction !== "" && containsAnyKeyword(introduction, keyword, secondaryKws);
   checks.push({
     id: "keyword-intro",
     title: "Keyphrase appears in introduction",
-    description: "The target keyword should appear in the first paragraph of your content.",
-    status: containsAnyKeyword(firstParagraph, keyword, secondaryKws) ? "pass" : "fail",
+    description:
+      "The target keyword should appear in the first paragraph of your main content, the one after the H1.",
+    status: introHasKeyword ? "pass" : "fail",
     priority: "medium",
     category: "content",
-    details: firstParagraph
-      ? containsAnyKeyword(firstParagraph, keyword, secondaryKws)
-        ? "Keyword found in first paragraph."
-        : "Keyword not found in first paragraph."
-      : "No paragraphs found on page.",
+    details: introduction
+      ? `${introHasKeyword ? "Keyword found" : "Keyword not found"} in the introduction: "${excerpt(introduction)}"`
+      : "No introduction paragraph found in the main content.",
     copyable: true,
   });
 

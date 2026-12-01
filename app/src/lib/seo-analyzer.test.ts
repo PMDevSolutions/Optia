@@ -4,6 +4,7 @@ import {
   groupChecksByCategory,
   resolvePageType,
   isHomepageUrl,
+  getIntroduction,
   GENERAL_PAGE_TYPE,
 } from "./seo-analyzer";
 
@@ -431,6 +432,61 @@ describe("runSEOChecks", () => {
         { keyword: "keywords" },
       );
       expect(findCheck(checks, "keyword-intro").status).toBe("pass");
+    });
+
+    describe("keyword-intro reads the introduction, not the first <p> (#98)", () => {
+      it("uses the extracted introduction even when paragraphs[0] is a label", () => {
+        const check = findCheck(
+          runSEOChecks(
+            makePageData({
+              paragraphs: ["SEO Services", "You searched for Baltimore SEO."],
+              introduction: "You searched for Baltimore SEO.",
+            }),
+            { keyword: "Baltimore SEO" },
+          ),
+          "keyword-intro",
+        );
+        expect(check.status).toBe("pass");
+      });
+
+      it("fails when the introduction lacks the keyword, even if a later paragraph has it", () => {
+        const check = findCheck(
+          runSEOChecks(
+            makePageData({
+              paragraphs: ["Welcome to our site, glad you are here.", "Baltimore SEO is what we do."],
+              introduction: "Welcome to our site, glad you are here.",
+            }),
+            { keyword: "Baltimore SEO" },
+          ),
+          "keyword-intro",
+        );
+        expect(check.status).toBe("fail");
+      });
+
+      it("shows an excerpt of the paragraph it read", () => {
+        const introduction =
+          "You searched for Baltimore SEO. You probably found a long list of agencies that all promise the top spot on Google.";
+        const check = findCheck(
+          runSEOChecks(makePageData({ introduction }), { keyword: "Baltimore SEO" }),
+          "keyword-intro",
+        );
+        expect(check.details).toMatch(/^Keyword found in the introduction: "You searched for Baltimore SEO\./);
+        expect(check.details!.endsWith('..."')).toBe(true);
+      });
+
+      it("fails plainly when no introduction was found", () => {
+        const check = findCheck(
+          runSEOChecks(makePageData({ introduction: "", paragraphs: [] }), { keyword: "Baltimore SEO" }),
+          "keyword-intro",
+        );
+        expect(check.status).toBe("fail");
+        expect(check.details).toBe("No introduction paragraph found in the main content.");
+      });
+
+      it("getIntroduction falls back to paragraphs[0] for older data", () => {
+        expect(getIntroduction(makePageData({ paragraphs: ["Older first paragraph."] }))).toBe("Older first paragraph.");
+        expect(getIntroduction(makePageData({ paragraphs: ["Older first paragraph."], introduction: "Newer." }))).toBe("Newer.");
+      });
     });
 
     it("h2-keyword: passes when at least one H2 has keyword", () => {

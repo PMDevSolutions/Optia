@@ -1,4 +1,5 @@
 import type { PageSEOData, ImageData } from "@/types/seo";
+import { extractPageDataInline } from "./extract-page-data-inline";
 
 export async function fetchAndAnalyzePage(url: string): Promise<PageSEOData> {
   const res = await fetch(
@@ -116,9 +117,11 @@ export async function fetchAndAnalyzePage(url: string): Promise<PageSEOData> {
   const canonical =
     doc.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.getAttribute("href") ?? "";
 
-  const paragraphs = Array.from(doc.querySelectorAll("p"))
-    .map((el) => el.textContent?.trim() ?? "")
-    .filter(Boolean);
+  // Main-content paragraphs and the introduction follow the extension's own
+  // rules (no nav, header, footer, sidebar or cookie banner text; the
+  // introduction is the first paragraph after the H1), so the harness scores
+  // the same text the extension does.
+  const { paragraphs, introduction } = extractPageDataInline(doc);
 
   const jsResources = Array.from(doc.querySelectorAll<HTMLScriptElement>("script[src]"))
     .map((el) => el.getAttribute("src") ?? "")
@@ -168,6 +171,7 @@ export async function fetchAndAnalyzePage(url: string): Promise<PageSEOData> {
     externalLinks,
     lang: doc.documentElement?.getAttribute("lang") ?? "",
     paragraphs,
+    introduction,
     resources: { js: jsResources, css: cssResources },
     schemaMarkup: { types: schemaTypes, count: schemaScripts.length },
     ogImage,
