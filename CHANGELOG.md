@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.1](https://github.com/PMDevSolutions/Optia/compare/v1.2.0...v1.2.1) (2026-12-01)
+
+
+### Fixed
+
+* **analyzer:** correct the URL, introduction, image size and density checks ([#103](https://github.com/PMDevSolutions/Optia/issues/103)) ([0de13ca](https://github.com/PMDevSolutions/Optia/commit/0de13cad974ae294738a0b9b87e07684b454d89e))
+
 ## [1.2.0](https://github.com/PMDevSolutions/Optia/compare/v1.1.3...v1.2.0) (2026-10-24)
 
 
