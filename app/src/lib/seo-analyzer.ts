@@ -1,6 +1,12 @@
 import type { PageSEOData, SEOCheck, CheckCategory } from "@/types/seo";
 import { getLearnMoreUrl } from "@/lib/docs-links";
-import { decodedUrlPath, urlPathContainsKeyphrase } from "@/lib/keyphrase";
+import {
+  decodedUrlPath,
+  isDensityTooHigh,
+  isDensityTooLow,
+  measureKeyphraseDensity,
+  urlPathContainsKeyphrase,
+} from "@/lib/keyphrase";
 
 export interface AnalyzerOptions {
   keyword: string;
@@ -271,24 +277,38 @@ export function runSEOChecks(
     details: `Page has ${data.wordCount} words.`,
   });
 
-  // Keyphrase density
-  const bodyTextLower = data.paragraphs.join(" ").toLowerCase();
-  const kwLower = keyword.toLowerCase();
-  const kwRegex = new RegExp(`\\b${kwLower.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "gi");
-  const kwMatches = bodyTextLower.match(kwRegex);
-  const kwCount = kwMatches?.length ?? 0;
-  const totalWords = data.wordCount || 1;
-  const density = (kwCount / totalWords) * 100;
-  const densityOk = density >= 0.5 && density <= 2.5;
+  // Keyphrase density, Yoast's method: one occurrence per sentence that holds
+  // every content word of the keyphrase (in any order), divided by the word
+  // count of the same main-content paragraphs the sentences come from.
+  const densityResult = measureKeyphraseDensity(data.paragraphs, keyword);
+  const { occurrences, words: contentWords } = densityResult;
+  const densityTooLow = isDensityTooLow(densityResult);
+  const densityTooHigh = isDensityTooHigh(densityResult);
+  const densitySummary = `${plural(occurrences, "occurrence", "occurrences")} in ${plural(contentWords, "content word", "content words")}: ${densityResult.density.toFixed(2)}%.`;
 
   checks.push({
     id: "keyword-density",
-    title: "Keyphrase density is optimal (0.5%-2.5%)",
-    description: "Keyphrase should appear naturally, not too sparse or stuffed.",
-    status: densityOk ? "pass" : kwCount > 0 ? "warning" : "fail",
+    title: "Keyphrase density is in range (0.5%-3%)",
+    description:
+      "Counts each sentence of your main content that contains every word of the keyphrase, in any order, against the words in that content.",
+    status:
+      occurrences === 0
+        ? "fail"
+        : densityTooLow || densityTooHigh
+          ? "warning"
+          : "pass",
     priority: "medium",
     category: "content",
-    details: `Keyphrase density: ${density.toFixed(2)}% (${kwCount} occurrences in ${totalWords} words).`,
+    details:
+      contentWords === 0
+        ? "No main content paragraphs found to measure."
+        : occurrences === 0
+          ? `${densitySummary} The keyphrase never appears in the main content.`
+          : densityTooLow
+            ? `${densitySummary} Under 0.5%: use the keyphrase a few more times.`
+            : densityTooHigh
+              ? `${densitySummary} Over 3%: the keyphrase repeats too often. Vary the wording.`
+              : densitySummary,
   });
 
   // Keyphrase in introduction: the first main-content paragraph after the H1

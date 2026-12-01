@@ -390,38 +390,105 @@ describe("runSEOChecks", () => {
       expect(check.title).toContain("300+");
     });
 
-    it("keyword-density: passes for density within 0.5%-2.5%", () => {
-      // 10 occurrences of "seo" in 800 words = 1.25%
-      const paragraph =
-        "seo ".repeat(10) + "other ".repeat(90);
-      const checks = runSEOChecks(
-        makePageData({ paragraphs: [paragraph], wordCount: 800 }),
-        { keyword: "seo" },
-      );
-      expect(findCheck(checks, "keyword-density").status).toBe("pass");
-    });
+    describe("keyword-density", () => {
+      // 18 words per sentence; the keyphrase words appear only where placed.
+      const filler = (n: number) =>
+        Array.from({ length: n }, () =>
+          "Good local pages answer the questions a nearby visitor brings with them in plain and useful words today.",
+        ).join(" ");
+      const density = (paragraphs: string[], keyword = "Baltimore SEO", extra: Partial<PageSEOData> = {}) =>
+        findCheck(runSEOChecks(makePageData({ paragraphs, ...extra }), { keyword }), "keyword-density");
 
-    it("keyword-density: warns when keyword present but outside range", () => {
-      // 1 occurrence in 800 words = 0.125% (below 0.5%)
-      const checks = runSEOChecks(
-        makePageData({
-          paragraphs: ["One mention of seo in a long text."],
-          wordCount: 800,
-        }),
-        { keyword: "seo" },
-      );
-      expect(findCheck(checks, "keyword-density").status).toBe("warning");
-    });
+      it("is titled for the 0.5%-3% range", () => {
+        expect(density([filler(1)]).title).toBe("Keyphrase density is in range (0.5%-3%)");
+      });
 
-    it("keyword-density: fails when keyword count is zero", () => {
-      const checks = runSEOChecks(
-        makePageData({
-          paragraphs: ["No relevant term here at all."],
-          wordCount: 800,
-        }),
-        { keyword: "keywords" },
-      );
-      expect(findCheck(checks, "keyword-density").status).toBe("fail");
+      it("passes inside the range and shows occurrences, content words and the percentage", () => {
+        // 2 matching sentences of 9 words + 9 filler sentences of 18 words = 180 words, 2 hits = 1.11%
+        const check = density([
+          "Our Baltimore SEO work starts with your Google profile.",
+          "We explain SEO for Baltimore owners in plain English.",
+          filler(9),
+        ]);
+        expect(check.status).toBe("pass");
+        expect(check.details).toBe("2 occurrences in 180 content words: 1.11%.");
+      });
+
+      it("counts the keyphrase words in any order within one sentence", () => {
+        const check = density(["Most Baltimore small businesses do not need a national SEO campaign.", filler(3)]);
+        expect(check.details).toMatch(/^1 occurrence in /);
+      });
+
+      it("does not count the words when they sit in different sentences", () => {
+        const check = density(["We work in Baltimore.", "We also do SEO.", filler(3)]);
+        expect(check.status).toBe("fail");
+        expect(check.details).toContain("never appears");
+      });
+
+      it("counts a sentence twice when it holds every word twice", () => {
+        const check = density(["Baltimore SEO is not national SEO for Baltimore.", filler(10)]);
+        expect(check.details).toMatch(/^2 occurrences in /);
+      });
+
+      it("drops function words from the keyphrase but never all of them", () => {
+        expect(density(["Our Baltimore SEO team.", filler(5)], "SEO in Baltimore").details).toMatch(/^1 occurrence/);
+        // "in the" is all function words, so both words stay.
+        expect(density(["Stay in the loop.", "Nothing else here matters much."], "in the").details).toMatch(
+          /^1 occurrence in 9 content words/,
+        );
+      });
+
+      it("divides by the content words, not the whole page word count", () => {
+        // wordCount (whole body) is huge; density must ignore it.
+        const check = density(["You searched for Baltimore SEO today.", filler(9)], "Baltimore SEO", { wordCount: 5000 });
+        expect(check.details).toContain("in 168 content words");
+        expect(check.status).toBe("pass");
+      });
+
+      it("passes at exactly 0.5% and exactly 3%", () => {
+        // 1 hit in 200 words = 0.5%
+        const twoHundred = ["Baltimore SEO.", filler(11)];
+        expect(density(twoHundred).details).toBe("1 occurrence in 200 content words: 0.50%.");
+        expect(density(twoHundred).status).toBe("pass");
+        // 3 hits in 100 words = 3%
+        const hundred = ["Baltimore SEO.", "Baltimore SEO.", "Baltimore SEO.", filler(5), "One two three four."];
+        expect(density(hundred).details).toBe("3 occurrences in 100 content words: 3.00%.");
+        expect(density(hundred).status).toBe("pass");
+      });
+
+      it("warns under 0.5% as too sparse", () => {
+        const check = density(["Baltimore SEO.", filler(20)]);
+        expect(check.status).toBe("warning");
+        expect(check.details).toContain("Under 0.5%");
+      });
+
+      it("warns over 3% as too many", () => {
+        const check = density(["Baltimore SEO here.", "Baltimore SEO there.", "Baltimore SEO everywhere.", filler(1)]);
+        expect(check.status).toBe("warning");
+        expect(check.details).toContain("Over 3%");
+      });
+
+      it("fails only when the keyphrase never appears", () => {
+        expect(density([filler(5)]).status).toBe("fail");
+      });
+
+      it("fails with a plain message when there is no main content", () => {
+        const check = density([]);
+        expect(check.status).toBe("fail");
+        expect(check.details).toBe("No main content paragraphs found to measure.");
+      });
+
+      it("counts the primary keyword only, as before", () => {
+        expect(
+          findCheck(
+            runSEOChecks(makePageData({ paragraphs: ["Local search help.", filler(3)] }), {
+              keyword: "Baltimore SEO",
+              secondaryKeywords: "local search",
+            }),
+            "keyword-density",
+          ).status,
+        ).toBe("fail");
+      });
     });
 
     it("keyword-intro: passes when keyword in first paragraph", () => {
