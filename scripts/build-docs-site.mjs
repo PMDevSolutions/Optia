@@ -70,7 +70,7 @@ const PAGES = [
     slug: "keyword-in-url",
     title: "Keywords in the URL",
     checks: ["URL contains target keyword"],
-    what: "Optia checks whether the page's URL (typically the final slug) contains your target keyword.",
+    what: "Optia checks whether the URL path contains every word of your target keyword, in any order. The domain is ignored, hyphens, underscores, slashes and dots count as spaces, and small words like \"in\" and \"the\" are skipped, so \"Baltimore SEO\" matches <code>/services/seo-baltimore</code>. If you have not chosen a page type, the site root counts as your homepage and passes without the keyword.",
     why: "A descriptive, keyword-bearing URL is a small ranking signal and a large trust signal: people are more likely to click a URL that visibly matches what they searched for, and shared links carry their own context.",
     fixes: [
       "Use short, lowercase, hyphen-separated slugs: <code>/trail-running-shoes</code>, not <code>/p?id=4821</code>.",
@@ -140,13 +140,13 @@ const PAGES = [
     category: "content",
     slug: "keyword-density",
     title: "Keyphrase density",
-    checks: ["Keyphrase density is optimal (0.5%-2.5%)"],
-    what: "Optia measures how often your target keyword appears relative to total word count, flagging densities outside 0.5%–2.5%.",
-    why: "Too few mentions and the page may never be seen as being about the topic; too many reads as keyword stuffing, which hurts both rankings and readability. The healthy band is wide — this check catches the extremes, not fine tuning.",
+    checks: ["Keyphrase density is in range (0.5%-3%)"],
+    what: "Optia counts the sentences in your main content that contain every word of your keyphrase, in any order, and divides that count by the number of words in the same content. Navigation, the site header and footer, sidebars and cookie banners are left out. Between 0.5% and 3% passes; below or above that range is flagged, and a keyphrase that never appears fails. This follows the method <a href=\"https://yoast.com/features/keyphrase-density/\">Yoast SEO publishes for its keyphrase density check</a>.",
+    why: "Too few mentions and the page may never be seen as being about the topic. Too many reads as keyword stuffing: <a href=\"https://developers.google.com/search/docs/fundamentals/seo-starter-guide\">Google's SEO Starter Guide</a> warns that repeating the same words over and over is tiring for readers and that keyword stuffing is against Google's spam policies. The range is wide on purpose; this check catches the extremes, not fine tuning.",
     fixes: [
-      "Under 0.5%: add the keyword to a few natural spots — the introduction, one heading, image alt text.",
-      "Over 2.5%: replace repeats with pronouns, synonyms, or related phrases.",
-      "Write for the reader first; density should be a side effect of covering the topic well.",
+      "Under 0.5%: use the keyphrase in a few more natural places, such as the introduction, a subheading and a sentence or two of the body.",
+      "Over 3%: replace some repeats with pronouns, synonyms or related phrases.",
+      "Write for the reader first; density should follow from covering the topic well.",
     ],
   },
   {
@@ -154,7 +154,7 @@ const PAGES = [
     slug: "introduction",
     title: "Keywords in the introduction",
     checks: ["Keyphrase appears in introduction"],
-    what: "Optia checks whether your target keyword appears in the page's opening paragraph.",
+    what: "Optia checks whether your target keyword appears in the introduction: the first paragraph of the main content after the H1. Navigation, breadcrumbs, cookie banners and short labels above the headline are skipped, and the result quotes the paragraph it read.",
     why: "The first paragraph is where both readers and search engines decide what the page is about. An early keyword mention confirms relevance immediately and often becomes part of the snippet shown in results.",
     fixes: [
       "Mention the target keyword within the first two or three sentences.",
@@ -168,7 +168,7 @@ const PAGES = [
     slug: "content-length",
     title: "Content length",
     checks: ["Page has sufficient content"],
-    what: "Optia counts the words in the page's main content and flags pages that fall below the threshold for their page type.",
+    what: "Optia counts the words on the page and flags pages below the threshold for their page type: 300 words for a homepage, 600 for any other page. If you have not chosen a page type, the site root counts as the homepage and every other URL as a content page.",
     why: "Thin pages struggle to demonstrate expertise or answer a query fully, and are more likely to be treated as low-value. Substantial content earns more internal-link opportunities, more long-tail matches, and more time on page.",
     fixes: [
       "Cover the topic completely: answer the obvious follow-up questions on the same page.",
@@ -238,7 +238,7 @@ const PAGES = [
     slug: "image-file-size",
     title: "Image file size",
     checks: ["Images are under 500KB"],
-    what: "Optia flags images heavier than 500KB.",
+    what: "Optia reads the size of each image the page loaded, as the browser reports it, and names any image over 500KB. The browser does not report sizes for images from other domains that don't send a <code>Timing-Allow-Origin</code> header, or for images that have not loaded yet, such as lazy images below the fold, so the result says how many of the page's images were measured.",
     why: "Oversized images are the most common cause of slow pages. Every oversized hero image delays Largest Contentful Paint, burns mobile data, and drags down the speed signals search engines measure in the field.",
     fixes: [
       "Resize images to the largest size they actually display at — don't ship 4000px originals into a 800px slot.",

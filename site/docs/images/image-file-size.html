@@ -52,7 +52,7 @@
     <div class="checks"><span class="check-pill">Images are under 500KB</span></div>
 
     <h2>What this check looks at</h2>
-    <p>Optia flags images heavier than 500KB.</p>
+    <p>Optia reads the size of each image the page loaded, as the browser reports it, and names any image over 500KB. The browser does not report sizes for images from other domains that don't send a <code>Timing-Allow-Origin</code> header, or for images that have not loaded yet, such as lazy images below the fold, so the result says how many of the page's images were measured.</p>
 
     <h2>Why it matters</h2>
     <p>Oversized images are the most common cause of slow pages. Every oversized hero image delays Largest Contentful Paint, burns mobile data, and drags down the speed signals search engines measure in the field.</p>
