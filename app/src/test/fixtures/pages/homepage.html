@@ -1,0 +1,46 @@
+<!doctype html>
+<!--
+  Extraction fixture: a small business homepage served at "/". The site
+  header carries a tagline paragraph and the hero sits outside <main>.
+  Used by extract-page-data-inline.test.ts and e2e/extraction.e2e.ts.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hampden Bread Co. | A Neighborhood Bakery in Baltimore</title>
+<meta name="description" content="A neighborhood bakery in Baltimore baking sourdough, rye and seasonal pastries every morning in Hampden. Order ahead or walk in.">
+<link rel="canonical" href="https://bakery.example/">
+<link rel="stylesheet" href="/assets/site.min.css">
+</head>
+<body>
+<header class="site-header">
+  <a href="/"><img src="/images/logo.png" alt="Hampden Bread Co." width="160" height="48"></a>
+  <p class="tagline">Bread baked before sunrise, six days a week, right here on the avenue.</p>
+  <nav>
+    <a href="/menu">Menu</a>
+    <a href="/order">Order ahead</a>
+    <a href="/visit">Visit</a>
+  </nav>
+</header>
+<div class="hero">
+  <h1>A Neighborhood Bakery in Baltimore</h1>
+  <p>Hampden Bread Co. is a Baltimore bakery that bakes sourdough, rye and seasonal pastries every morning, with flour from a mill up the road.</p>
+  <img src="/images/storefront.jpg" alt="The bakery storefront on a spring morning" width="1200" height="800">
+</div>
+<main>
+  <section>
+    <h2>What We Bake</h2>
+    <p>The menu changes with the seasons. Sourdough and rye are on the shelf every day; pastries rotate each week.</p>
+    <p>Order ahead online before eight in the evening and your loaf will be waiting at the counter the next morning.</p>
+  </section>
+  <section>
+    <h2>Visit Us</h2>
+    <p>We are open Tuesday through Sunday from seven until the bread runs out, usually early in the afternoon.</p>
+  </section>
+</main>
+<footer>
+  <p>Hampden Bread Co., a small bakery on the avenue, sends a short note when the seasonal menu changes.</p>
+  <p>Baltimore, MD</p>
+</footer>
+</body>
+</html>

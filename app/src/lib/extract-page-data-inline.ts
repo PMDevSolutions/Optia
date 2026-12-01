@@ -5,7 +5,8 @@ import type { PageSEOData } from "@/types/seo";
  *
  * This function is serialized and injected into the page context. It CANNOT
  * reference any imports, closures, or external variables (type-only imports
- * are erased at compile time and are fine). Keep it self-contained.
+ * are erased at compile time and are fine). Keep it self-contained;
+ * extract-page-data-inline.test.ts runs it from its own source text to prove it.
  *
  * Used by the service worker (EXTRACT_PAGE_DATA handler), the side panel
  * (directExecuteScript fallback) and the content script (EXTRACT_SEO_DATA,
