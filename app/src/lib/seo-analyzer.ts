@@ -1,10 +1,40 @@
 import type { PageSEOData, SEOCheck, CheckCategory } from "@/types/seo";
 import { getLearnMoreUrl } from "@/lib/docs-links";
+import { decodedUrlPath, urlPathContainsKeyphrase } from "@/lib/keyphrase";
 
-interface AnalyzerOptions {
+export interface AnalyzerOptions {
   keyword: string;
   secondaryKeywords?: string;
+  /**
+   * The page type the user chose (Pro advanced options). Empty or absent
+   * means "not chosen": the type is inferred from the URL (resolvePageType).
+   */
   pageType?: string;
+}
+
+/** The inferred type of any page that is not the site root. */
+export const GENERAL_PAGE_TYPE = "page";
+
+/** True for the site root: an empty path, "/", or a root index file. */
+export function isHomepageUrl(url: string): boolean {
+  let path: string;
+  try {
+    path = new URL(url).pathname;
+  } catch {
+    return false;
+  }
+  return path === "" || path === "/" || /^\/index\.(?:html?|php)$/i.test(path);
+}
+
+/**
+ * The page type to score against: the user's explicit choice when there is
+ * one, otherwise "homepage" for the site root and GENERAL_PAGE_TYPE for
+ * every other URL (#99).
+ */
+export function resolvePageType(pageType: string | undefined, url: string): string {
+  const chosen = pageType?.trim();
+  if (chosen) return chosen;
+  return isHomepageUrl(url) ? "homepage" : GENERAL_PAGE_TYPE;
 }
 
 function containsKeywordWB(text: string, keyword: string): boolean {
@@ -21,7 +51,9 @@ export function runSEOChecks(
   data: PageSEOData,
   options: AnalyzerOptions,
 ): SEOCheck[] {
-  const { keyword, pageType } = options;
+  const { keyword } = options;
+  const pageType = resolvePageType(options.pageType, data.url);
+  const isHomepage = pageType === "homepage";
   const secondaryKws = (options.secondaryKeywords ?? "")
     .split(/[\n,]/)
     .map((s) => s.trim())
@@ -108,21 +140,25 @@ export function runSEOChecks(
     copyable: true,
   });
 
+  // The path only (never the host), with "-", "_", "/" and "." read as
+  // spaces; every content word of the keyphrase must be there, in any order.
+  const urlPath = decodedUrlPath(data.url) || data.url;
+  const urlHasKeyword = [keyword, ...secondaryKws].some(
+    (kw) => kw.trim() !== "" && urlPathContainsKeyphrase(data.url, kw),
+  );
   checks.push({
     id: "keyword-url",
     title: "URL contains target keyword",
-    description: `The URL slug should contain your keyword "${keyword}".`,
-    status:
-      pageType === "homepage"
-        ? "pass"
-        : containsAnyKeyword(data.url, keyword, secondaryKws) ? "pass" : "fail",
+    description: `The URL path should contain every word of your keyword "${keyword}", in any order.`,
+    status: isHomepage ? "pass" : urlHasKeyword ? "pass" : "fail",
     priority: "medium",
     category: "meta",
-    details:
-      pageType === "homepage"
-        ? "Homepage URLs don't need the keyword in the URL."
-        : `URL: ${data.url}`,
-    copyable: pageType !== "homepage",
+    details: isHomepage
+      ? "Homepage URLs don't need the keyword in the URL."
+      : urlHasKeyword
+        ? `Keyword found in the URL path: ${urlPath}`
+        : `Keyword not found in the URL path: ${urlPath}`,
+    copyable: !isHomepage,
   });
 
   // --- CONTENT ---
@@ -197,7 +233,7 @@ export function runSEOChecks(
     details: `H1: ${data.h1.length}, H2: ${data.h2.length}, H3: ${data.h3.length}, H4: ${data.h4.length}`,
   });
 
-  const minWords = pageType === "homepage" ? 300 : 600;
+  const minWords = isHomepage ? 300 : 600;
   checks.push({
     id: "word-count",
     title: `Page has sufficient content (${minWords}+ words)`,

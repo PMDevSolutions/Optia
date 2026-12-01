@@ -373,6 +373,8 @@ export default function App() {
         }
       }
 
+      // An empty pageType (the default) means no page type was chosen: the
+      // analyzer infers homepage or general page from the URL (#99).
       const checks = runSEOChecks(pageData, {
         keyword: settings.keyword,
         secondaryKeywords: settings.secondaryKeywords,

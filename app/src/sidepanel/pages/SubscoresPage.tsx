@@ -134,7 +134,9 @@ export function SubscoresPage() {
           </ProUpsell>
         );
       }
-      const schemas = getSchemaRecommendations(settings.pageType);
+      // No page type chosen (the default) keeps the homepage schemas this
+      // panel always offered before page types could be left unset.
+      const schemas = getSchemaRecommendations(settings.pageType || "homepage");
       if (schemas.length > 0) {
         return (
           <div className="mt-3">

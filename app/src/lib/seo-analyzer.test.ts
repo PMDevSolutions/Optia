@@ -1,5 +1,11 @@
 import type { PageSEOData, SEOCheck } from "@/types/seo";
-import { runSEOChecks, groupChecksByCategory } from "./seo-analyzer";
+import {
+  runSEOChecks,
+  groupChecksByCategory,
+  resolvePageType,
+  isHomepageUrl,
+  GENERAL_PAGE_TYPE,
+} from "./seo-analyzer";
 
 function makePageData(overrides: Partial<PageSEOData> = {}): PageSEOData {
   return {
@@ -181,6 +187,92 @@ describe("runSEOChecks", () => {
       expect(check.status).toBe("pass");
       expect(check.copyable).toBe(false);
     });
+
+    describe("keyword-url with no page type chosen (#99)", () => {
+      it("fails on a non-root URL that lacks the keyword", () => {
+        const checks = runSEOChecks(
+          makePageData({ url: "https://example.com/about-us" }),
+          { keyword: "keywords" },
+        );
+        const check = findCheck(checks, "keyword-url");
+        expect(check.status).toBe("fail");
+        expect(check.details).not.toContain("Homepage");
+        expect(check.details).toContain("/about-us");
+        expect(check.copyable).toBe(true);
+      });
+
+      it("still passes on the site root, with the homepage message", () => {
+        for (const url of ["https://example.com/", "https://example.com"]) {
+          const check = findCheck(runSEOChecks(makePageData({ url }), { keyword: "keywords" }), "keyword-url");
+          expect(check.status, url).toBe("pass");
+          expect(check.details).toBe("Homepage URLs don't need the keyword in the URL.");
+          expect(check.copyable).toBe(false);
+        }
+      });
+
+      it("treats an empty page type like no page type", () => {
+        const checks = runSEOChecks(
+          makePageData({ url: "https://example.com/about-us" }),
+          { keyword: "keywords", pageType: "" },
+        );
+        expect(findCheck(checks, "keyword-url").status).toBe("fail");
+      });
+
+      it("an explicit Homepage choice still wins on a non-root URL", () => {
+        const checks = runSEOChecks(
+          makePageData({ url: "https://example.com/about-us" }),
+          { keyword: "keywords", pageType: "homepage" },
+        );
+        expect(findCheck(checks, "keyword-url").status).toBe("pass");
+      });
+    });
+
+    describe("keyword-url matching", () => {
+      const urlCheck = (url: string, keyword: string, secondaryKeywords?: string) =>
+        findCheck(runSEOChecks(makePageData({ url }), { keyword, secondaryKeywords }), "keyword-url");
+
+      it("matches a multi-word keyword against a hyphenated slug", () => {
+        expect(urlCheck("https://example.com/baltimore-seo", "Baltimore SEO").status).toBe("pass");
+      });
+
+      it("ignores word order: Baltimore SEO matches /services/seo-baltimore", () => {
+        expect(urlCheck("https://pmds.info/services/seo-baltimore", "Baltimore SEO").status).toBe("pass");
+      });
+
+      it("reads underscores, dots and slashes as spaces", () => {
+        expect(urlCheck("https://example.com/seo_tools.html", "seo tools").status).toBe("pass");
+        expect(urlCheck("https://example.com/seo/tools/", "seo tools").status).toBe("pass");
+      });
+
+      it("decodes the path before matching", () => {
+        expect(urlCheck("https://example.com/caf%C3%A9-menu", "café menu").status).toBe("pass");
+        expect(urlCheck("https://example.com/coffee%20shop", "coffee shop").status).toBe("pass");
+      });
+
+      it("never matches the host", () => {
+        expect(urlCheck("https://baltimore-seo.example.com/contact", "Baltimore SEO").status).toBe("fail");
+      });
+
+      it("needs every content word, not just one", () => {
+        expect(urlCheck("https://example.com/services/seo", "Baltimore SEO").status).toBe("fail");
+      });
+
+      it("drops function words from the keyphrase", () => {
+        expect(urlCheck("https://example.com/seo-baltimore", "SEO in Baltimore").status).toBe("pass");
+      });
+
+      it("does not match part of a word", () => {
+        expect(urlCheck("https://example.com/seoul-travel", "seo").status).toBe("fail");
+      });
+
+      it("passes when a secondary keyword is in the path", () => {
+        expect(urlCheck("https://example.com/local-search", "Baltimore SEO", "local search").status).toBe("pass");
+      });
+
+      it("says 'in any order' in the description", () => {
+        expect(urlCheck("https://example.com/x", "Baltimore SEO").description).toContain("in any order");
+      });
+    });
   });
 
   describe("Content checks", () => {
@@ -273,6 +365,28 @@ describe("runSEOChecks", () => {
         pageType: "blog-post",
       });
       expect(findCheck(checks2, "word-count").status).toBe("fail");
+    });
+
+    it("word-count: with no page type chosen, a non-root URL uses 600 (#99)", () => {
+      const check = findCheck(
+        runSEOChecks(makePageData({ url: "https://example.com/services/seo", wordCount: 400 }), {
+          keyword: "keywords",
+        }),
+        "word-count",
+      );
+      expect(check.status).toBe("fail");
+      expect(check.title).toContain("600+");
+    });
+
+    it("word-count: with no page type chosen, the site root uses 300", () => {
+      const check = findCheck(
+        runSEOChecks(makePageData({ url: "https://example.com/", wordCount: 400 }), {
+          keyword: "keywords",
+        }),
+        "word-count",
+      );
+      expect(check.status).toBe("pass");
+      expect(check.title).toContain("300+");
     });
 
     it("keyword-density: passes for density within 0.5%-2.5%", () => {
@@ -638,6 +752,31 @@ describe("runSEOChecks", () => {
         expect(existsSync(file), `${check.id} → ${check.learnMoreUrl}`).toBe(true);
       }
     });
+  });
+});
+
+describe("resolvePageType (#99)", () => {
+  it("uses an explicit choice whatever the URL", () => {
+    expect(resolvePageType("blog-post", "https://example.com/")).toBe("blog-post");
+    expect(resolvePageType("homepage", "https://example.com/services/seo")).toBe("homepage");
+  });
+
+  it("infers homepage for the site root when nothing was chosen", () => {
+    expect(resolvePageType(undefined, "https://example.com/")).toBe("homepage");
+    expect(resolvePageType("", "https://example.com")).toBe("homepage");
+    expect(resolvePageType("  ", "https://example.com/?utm_source=x#top")).toBe("homepage");
+    expect(resolvePageType(undefined, "https://example.com/index.html")).toBe("homepage");
+  });
+
+  it("infers a general page for every other URL", () => {
+    expect(resolvePageType(undefined, "https://example.com/services/seo-baltimore")).toBe(GENERAL_PAGE_TYPE);
+    expect(resolvePageType("", "https://example.com/blog/")).toBe(GENERAL_PAGE_TYPE);
+    expect(resolvePageType(undefined, "not a url")).toBe(GENERAL_PAGE_TYPE);
+  });
+
+  it("isHomepageUrl reads the path only", () => {
+    expect(isHomepageUrl("https://blog.example.com/")).toBe(true);
+    expect(isHomepageUrl("https://example.com/about")).toBe(false);
   });
 });
 

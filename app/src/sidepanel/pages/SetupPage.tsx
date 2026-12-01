@@ -15,6 +15,8 @@ import { getKeywordForUrl, getAdvancedOptions } from "@/lib/storage";
 import { Settings, X } from "lucide-react";
 
 const pageTypes = [
+  // The default: the site root scores as a homepage, any other URL as a content page.
+  { value: "", label: "Auto-detect from URL" },
   { value: "homepage", label: "Homepage" },
   { value: "category-page", label: "Category Page" },
   { value: "product-page", label: "Product Page" },

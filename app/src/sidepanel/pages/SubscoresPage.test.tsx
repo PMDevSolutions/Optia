@@ -300,6 +300,19 @@ describe("SubscoresPage", () => {
       ).not.toBeInTheDocument();
     });
 
+    it("offers the homepage schemas when no page type was chosen, as before", () => {
+      useEntitlementStore.setState({ canUseSchema: true });
+      vi.mocked(getSchemaRecommendations).mockReturnValue([testSchema]);
+      useStore.setState({
+        analysis: schemaAnalysis,
+        activeCategory: "meta",
+        settings: { ...useStore.getState().settings, pageType: "" },
+      });
+      render(<SubscoresPage />);
+
+      expect(getSchemaRecommendations).toHaveBeenCalledWith("homepage");
+    });
+
     it("renders SchemaDisplay when canUseSchema is true", () => {
       useEntitlementStore.setState({ canUseSchema: true });
       vi.mocked(getSchemaRecommendations).mockReturnValue([testSchema]);
