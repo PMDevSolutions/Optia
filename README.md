@@ -19,18 +19,19 @@ A Chrome extension that analyzes web pages for SEO optimization and provides AI-
 - **Real-time SEO Analysis** — instant 0–100 scoring for titles, meta descriptions, headings, images, links, structured data, and more. Unlimited and free; analysis runs locally in your browser.
 - **AI-Powered Recommendations** — one-click optimized titles, meta descriptions, H2s, and alt text, powered by Claude (Anthropic). 25/month free with no account; Optia Pro raises that to 1,000/month.
 - **Optia Pro** ($5/month or $50/year, billed via Stripe) — more AI, page-type-aware Advanced Analysis, multi-language output, schema recommendations, and bring-your-own Anthropic key for unlimited AI.
-- **Keyword Optimization** — track keyword usage across all page elements.
+- **Keyword Optimization** — see where your keyword appears in the title, meta description, URL, H1, H2s and introduction, and how often it appears in the main content.
 - **One-Click Copy** — copy suggestions directly to your clipboard.
 - **Side panel UI** — recommendations alongside the page you're optimizing; light and dark themes.
 
 ## How the freemium model works (open-core)
 
-Optia is **open-core**: this public repo ships the extension and everything
-free — local SEO analysis, the UI, and the *client* side of licensing (paywall,
-checkout initiation, entitlement verification). A separate **private** repo
+Optia is **open-core**: this public repo ships the whole extension — local SEO
+analysis, the UI, and the *client* side of licensing (paywall, checkout
+initiation, entitlement verification). A separate **private** repo
 (`optia-backend`, a Cloudflare Worker) holds everything that must be trusted:
 Stripe billing, license minting and Ed25519 **signing**, and the metered AI
-proxy that fronts Anthropic with a server-funded key.
+proxy that fronts Anthropic with a server-funded key and answers free and Pro
+AI requests alike.
 
 Pro is a signed claim, not client state. After Stripe confirms payment, the
 backend signs a short-lived entitlement; the extension only bundles the
@@ -48,8 +49,8 @@ The user-facing policy lives at [pmdevsolutions.github.io/Optia/privacy.html](ht
 - SEO analysis runs **locally**; page content is not transmitted by browsing or analyzing.
 - AI requests send only the keyword + relevant page snippets — to the Optia backend (Cloudflare Workers → Anthropic) in hosted mode, or **directly to Anthropic** in Pro bring-your-own-key mode (the key never touches the backend; enforced server-side).
 - The backend stores licenses and coarse usage counters, never page content or profiles. Billing is handled entirely by **Stripe** — no card data ever touches Optia.
-- One anonymous usage count, at most once a day: install ID, month and the number of pages analyzed that month, nothing else. On by default; "Share anonymous usage counts" in Options turns it off.
-- No analytics services, no tracking, no ads, no data sales. Data requests: [open an issue](https://github.com/PMDevSolutions/Optia/issues).
+- A usage count, at most once a day: a random install ID, the month and the number of pages analyzed that month, nothing else (no URLs or page content). The backend can link a Pro install's ID to its license. On by default; the usage-count switch in Options turns it off.
+- No ads, no ad trackers, no analytics services, no data sales. Data requests: [open an issue](https://github.com/PMDevSolutions/Optia/issues).
 
 Chrome Web Store data-safety answers are maintained in [`docs/chrome-web-store-data-disclosure.md`](./docs/chrome-web-store-data-disclosure.md); the full listing source is [`docs/chrome-web-store-listing.md`](./docs/chrome-web-store-listing.md).
 
@@ -107,6 +108,8 @@ Releases are automated with release-please — see [`docs/RELEASING.md`](./docs/
 ## License
 
 MIT
+
+History note: commits from January 18 to October 23, 2026, including the source archives of releases v0.2.0 to v1.1.3, contained Claude Code agent definitions based on [contains-studio/agents](https://github.com/contains-studio/agents), which has no license. They were never part of the extension, were removed on October 23, 2026, and are not covered by this repository's MIT license.
 
 ## Contributing
 
