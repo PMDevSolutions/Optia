@@ -60,18 +60,30 @@ describe("runSEOChecks", () => {
       expect(findCheck(checks, "title-present").status).toBe("fail");
     });
 
-    it("title-length: passes for 50-60 characters", () => {
-      const title = "A".repeat(55);
+    it("title-length: passes a clear 43-character title (#107: there is no minimum)", () => {
+      const title = "Baltimore SEO Services for Small Businesses";
+      expect(title).toHaveLength(43);
       const checks = runSEOChecks(makePageData({ title }), defaultOptions);
       expect(findCheck(checks, "title-length").status).toBe("pass");
     });
 
-    it("title-length: warns for non-empty title outside 50-60 range", () => {
-      const checks = runSEOChecks(
-        makePageData({ title: "Short" }),
-        defaultOptions,
-      );
-      expect(findCheck(checks, "title-length").status).toBe("warning");
+    it("title-length: passes at exactly 60 characters", () => {
+      const checks = runSEOChecks(makePageData({ title: "A".repeat(60) }), defaultOptions);
+      expect(findCheck(checks, "title-length").status).toBe("pass");
+    });
+
+    it("title-length: warns at 61 characters, with the count in the details", () => {
+      const checks = runSEOChecks(makePageData({ title: "A".repeat(61) }), defaultOptions);
+      const check = findCheck(checks, "title-length");
+      expect(check.status).toBe("warning");
+      expect(check.details).toBe("Title is 61 characters.");
+    });
+
+    it("title-length: states its rule without the old 50-60 range or a Google claim (#107)", () => {
+      const check = findCheck(runSEOChecks(makePageData(), defaultOptions), "title-length");
+      expect(check.title).toBe("Title is 60 characters or fewer");
+      expect(`${check.title} ${check.description}`).not.toMatch(/50/);
+      expect(check.description).toMatch(/estimate/i);
     });
 
     it("title-length: fails for empty title", () => {

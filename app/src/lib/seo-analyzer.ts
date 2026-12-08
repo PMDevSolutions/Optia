@@ -80,6 +80,15 @@ function containsAnyKeyword(text: string, primary: string, secondary: string[]):
   return secondary.some((kw) => kw.trim() && containsKeywordWB(text, kw.trim()));
 }
 
+/**
+ * The longest title the `title-length` check passes. An estimate of what
+ * usually fits on a results page, not a Google number: Google gives no limit
+ * and truncates "as needed, typically to fit the device width"
+ * (https://developers.google.com/search/docs/appearance/title-link).
+ * There is no floor (#107): a short title that describes the page passes.
+ */
+const TITLE_LENGTH_ESTIMATE = 60;
+
 export function runSEOChecks(
   data: PageSEOData,
   options: AnalyzerOptions,
@@ -107,14 +116,14 @@ export function runSEOChecks(
 
   checks.push({
     id: "title-length",
-    title: "Title length is optimal (50-60 characters)",
-    description: "Title tags should be between 50-60 characters for optimal display in search results.",
+    title: `Title is ${TITLE_LENGTH_ESTIMATE} characters or fewer`,
+    description: `Google sets no title length and cuts long titles to fit the screen. ${TITLE_LENGTH_ESTIMATE} characters is an estimate of what usually fits, not a Google limit. There is no minimum.`,
     status:
-      data.title.length >= 50 && data.title.length <= 60
-        ? "pass"
-        : data.title.length > 0
-          ? "warning"
-          : "fail",
+      data.title.length === 0
+        ? "fail"
+        : data.title.length <= TITLE_LENGTH_ESTIMATE
+          ? "pass"
+          : "warning",
     priority: "medium",
     category: "meta",
     details: `Title is ${data.title.length} characters.`,

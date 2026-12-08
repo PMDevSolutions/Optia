@@ -33,14 +33,14 @@ const PAGES = [
     title: "Page titles and your target keyword",
     checks: [
       "Page has a title tag",
-      "Title length is optimal (50-60 characters)",
+      "Title is 60 characters or fewer",
       "Title contains target keyword",
     ],
-    what: "Optia verifies the page has a <code>&lt;title&gt;</code> tag, that it is 50–60 characters long, and that it contains your target keyword.",
-    why: "The title tag is the headline of your search result and one of the strongest on-page relevance signals. Titles beyond ~60 characters get truncated in results, and a missing keyword makes it harder for both users and search engines to connect the page to the query.",
+    what: "Optia verifies the page has a <code>&lt;title&gt;</code> tag, that it is 60 characters or fewer, and that it contains your target keyword.",
+    why: "The title tag is the headline of your search result and one of the strongest on-page relevance signals. Google sets no title length: <a href=\"https://developers.google.com/search/docs/appearance/title-link\">its title link guide</a> says there is no limit and that long titles are cut as needed, typically to fit the device width. 60 characters is Optia's estimate of what usually fits, not a Google figure, and there is no minimum: a short title that describes the page is fine. A missing keyword makes it harder for both users and search engines to connect the page to the query.",
     fixes: [
       "Give every page exactly one <code>&lt;title&gt;</code> tag inside <code>&lt;head&gt;</code>.",
-      "Keep it between 50 and 60 characters so it displays in full on the results page.",
+      "Keep it to about 60 characters so it is less likely to be cut off. A short, descriptive title does not need padding.",
       "Place the target keyword near the front, phrased naturally — no keyword stuffing.",
       "Make each title unique across your site; duplicate titles dilute relevance.",
     ],

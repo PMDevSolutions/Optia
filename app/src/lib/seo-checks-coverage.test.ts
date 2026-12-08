@@ -191,7 +191,11 @@ interface Scenarios {
 
 const SCENARIOS: Record<string, Scenarios> = {
   "title-present": { pass: {}, fail: { title: "" }, failsWith: "fail" },
-  "title-length": { pass: {}, fail: { title: "Baltimore SEO" }, failsWith: "warning" },
+  "title-length": {
+    pass: {},
+    fail: { title: "Baltimore SEO Services for Small Local Businesses in Maryland | PMDS" },
+    failsWith: "warning",
+  },
   "title-keyword": {
     pass: {},
     fail: { title: "Local Search Help for Small Businesses in Maryland | PMDS" },
@@ -318,7 +322,6 @@ describe("the well-built page", () => {
   });
 
   it("is a realistic page: title and description lengths, and the footer and banner hold the keyphrase", () => {
-    expect(WELL_BUILT.title.length).toBeGreaterThanOrEqual(50);
     expect(WELL_BUILT.title.length).toBeLessThanOrEqual(60);
     expect(WELL_BUILT.description.length).toBeGreaterThanOrEqual(120);
     expect(WELL_BUILT.description.length).toBeLessThanOrEqual(155);
