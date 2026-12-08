@@ -125,7 +125,7 @@ Provide a concise recommendation for improving this SEO issue.${advCtx ? " Consi
         `Create a perfect SEO title for the keyphrase "${keyword}".
 Current title: ${context}${advCtx}
 Requirements:
-- 50-60 characters
+- 60 characters or fewer
 - Naturally incorporate the keyphrase "${keyword}"
 - Make it compelling and click-worthy${pageTypeStr}
 Return ONLY the title text.`);
