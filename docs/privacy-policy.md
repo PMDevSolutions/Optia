@@ -59,6 +59,7 @@ Your keyword history, per-site options, language preference, and toggles are sto
 
 - Local data (settings, keys, entitlement tokens): retained until you clear it or uninstall the extension.
 - Backend usage counters (AI requests per install ID or license, and pages analyzed per install ID): kept as one total per month, for billing, abuse prevention and setting the free tier's limits.
+- Free-tier limit: to stop abuse of the free AI allowance, our backend counts free AI requests per IP address and day. It stores a one-way code made from the address, not the address itself, and deletes earlier days' counts as new requests come in.
 - Backend request logs: operational logs are short-lived and used for reliability and abuse prevention, not profiling. <!-- TODO(legal review): confirm exact log-retention window with the backend's Cloudflare configuration. -->
 
 ## Your rights
