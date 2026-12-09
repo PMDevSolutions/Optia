@@ -2,9 +2,11 @@ import type { PageSEOData, SEOCheck, CheckCategory } from "@/types/seo";
 import { getLearnMoreUrl } from "@/lib/docs-links";
 import {
   decodedUrlPath,
+  keyphraseContentWords,
   isDensityTooHigh,
   isDensityTooLow,
   measureKeyphraseDensity,
+  tokenizeWords,
   urlPathContainsKeyphrase,
 } from "@/lib/keyphrase";
 
@@ -78,6 +80,39 @@ function containsKeywordWB(text: string, keyword: string): boolean {
 function containsAnyKeyword(text: string, primary: string, secondary: string[]): boolean {
   if (containsKeywordWB(text, primary)) return true;
   return secondary.some((kw) => kw.trim() && containsKeywordWB(text, kw.trim()));
+}
+
+/**
+ * The H2 to suggest rewriting: the one that already shares the most words with
+ * the keyword, or the first one with any text when none does.
+ */
+function pickH2ForKeyword(h2s: string[], keyword: string): number {
+  const wanted = keyphraseContentWords(keyword);
+  let best = -1;
+  let bestShared = -1;
+  h2s.forEach((text, index) => {
+    if (!text) return;
+    const words = new Set(tokenizeWords(text));
+    const shared = wanted.filter((word) => words.has(word)).length;
+    if (shared > bestShared) {
+      best = index;
+      bestShared = shared;
+    }
+  });
+  return Math.max(best, 0);
+}
+
+/** Counts toward the one H2 the check needs, never as a bare fraction (#108). */
+function describeH2Count(withKeyword: number, total: number): string {
+  if (total === 0) return "No H2 headings found.";
+  if (total === 1) {
+    return withKeyword === 1
+      ? "The only H2 heading has the keyword."
+      : "The only H2 heading doesn't have the keyword. One is enough.";
+  }
+  return withKeyword === 0
+    ? `None of the ${total} H2 headings has the keyword. One is enough.`
+    : `${withKeyword} of ${total} H2 headings ${withKeyword === 1 ? "has" : "have"} the keyword. One is enough.`;
 }
 
 /**
@@ -338,11 +373,11 @@ export function runSEOChecks(
     copyable: true,
   });
 
-  // Keyphrase in H2 headings
+  // Keyphrase in an H2 heading: one is enough
   const h2WithKeyword = data.h2.filter((h) => containsAnyKeyword(h, keyword, secondaryKws));
   checks.push({
     id: "h2-keyword",
-    title: "H2 headings contain target keyword",
+    title: "An H2 heading contains the target keyword",
     description: `At least one H2 heading should include your keyword "${keyword}".`,
     status:
       data.h2.length === 0
@@ -352,10 +387,8 @@ export function runSEOChecks(
           : "fail",
     priority: "medium",
     category: "content",
-    details:
-      data.h2.length === 0
-        ? "No H2 headings found."
-        : `${h2WithKeyword.length}/${data.h2.length} H2 headings contain the keyword.`,
+    details: describeH2Count(h2WithKeyword.length, data.h2.length),
+    suggestedH2Index: pickH2ForKeyword(data.h2, keyword),
     h2Recommendations: data.h2.map((text, index) => ({
       index,
       text,

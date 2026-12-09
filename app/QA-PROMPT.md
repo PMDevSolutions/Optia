@@ -125,12 +125,11 @@ The app uses a strict dark-mode design system. Match these tokens against both F
   - Each check in a `CheckItem` card:
     - Badge colored by status/priority (green=pass, red=high fail, yellow=medium/low/warning)
     - Badge text: "Passed", "High Priority", "Medium", or "Low Priority"
-    - Title text, chevron to expand
-    - Expanded: description, details (italic), optional Learn More link
+    - Title text, then the details line with an optional Learn More link
   - **For failing copyable checks** (title-keyword, meta-description-keyword, keyword-url, h1-keyword, keyword-intro):
     - `EditableRecommendation` component with label, editable textarea, copy + regenerate buttons
   - **For h2-keyword check:**
-    - `H2SelectionList` with "Generate All" button, per-H2 row with original text, textarea, copy + regenerate
+    - `H2SelectionList` with one suggested H2 (original text, textarea, copy + regenerate) and "Show all N headings" for the rest
   - **For images-alt check:**
     - `ImageAltTextList` with per-image thumbnail, filename, input, generate + copy buttons
   - **For schema-markup check:**
@@ -289,7 +288,7 @@ Read the following files and review for correctness, consistency, and bugs:
 | File | What to Check |
 |------|---------------|
 | `app/src/components/EditableRecommendation.tsx` | Copy + regenerate callbacks; textarea editable; copied state resets after 2s |
-| `app/src/components/H2SelectionList.tsx` | "Generate All" triggers parallel generation; per-H2 regenerate works independently; copy disabled when no suggestion |
+| `app/src/components/H2SelectionList.tsx` | One heading by default, the rest behind "Show all N headings"; per-H2 regenerate works independently; copy disabled when no suggestion |
 | `app/src/components/ImageAltTextList.tsx` | Image thumbnail has error handler; copy disabled when no alt text; generate calls onGenerate with correct src |
 | `app/src/components/SchemaDisplay.tsx` | Copy wraps in `<script>` tags; required/optional grouping; Google support badge colors correct |
 | `app/src/components/ErrorBoundary.tsx` | Class component with getDerivedStateFromError; "Try Again" resets state |
