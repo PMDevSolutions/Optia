@@ -14,7 +14,6 @@ import { useCanUseAI, useEntitlementStore } from "@/lib/entitlement-store";
 import {
   generateRecommendation,
   generateH2Suggestion,
-  generateAllH2Suggestions,
   generateAltText,
 } from "@/lib/ai";
 import { getSchemaRecommendations } from "@/lib/schema-recommendations";
@@ -91,20 +90,15 @@ export function SubscoresPage() {
   const renderCheckRecommendation = (check: SEOCheck) => {
     if (check.status === "pass") return null;
 
-    if (check.id === "h2-keyword" && check.h2Recommendations) {
+    if (check.id === "h2-keyword") {
+      if (!check.h2Recommendations?.length) return null;
       return (
         <div className="mt-3">
           <H2SelectionList
             items={check.h2Recommendations}
+            suggestedIndex={check.suggestedH2Index}
             onRegenerateOne={(_index, h2Text) =>
               generateH2Suggestion(h2Text, keyword, advancedOptions)
-            }
-            onRegenerateAll={() =>
-              generateAllH2Suggestions(
-                check.h2Recommendations!.map((h) => h.text),
-                keyword,
-                advancedOptions,
-              )
             }
             onToast={onToast}
             aiDisabled={aiDisabled}

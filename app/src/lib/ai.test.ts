@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach, type Mock } from "vitest";
 import {
   generateRecommendation,
   generateH2Suggestion,
-  generateAllH2Suggestions,
   generateAltText,
   AiUnavailableError,
   type AdvancedOptions,
@@ -342,7 +341,7 @@ describe("byok fallback on a rejected key", () => {
     useStore.setState({ apiKey: TEST_KEY });
     generateH2SuggestionDirectMock.mockRejectedValue(anthropicError(401));
 
-    await generateAllH2Suggestions(["A", "B", "C"], "kw");
+    await Promise.all(["A", "B", "C"].map((h2) => generateH2Suggestion(h2, "kw")));
 
     expect(showToastMock).toHaveBeenCalledTimes(1);
     expect(generateViaProxyMock).toHaveBeenCalledTimes(3);
@@ -470,62 +469,6 @@ describe("generateH2Suggestion", () => {
     expect((error as Error).name).toBe("AiUnavailableError");
     expect(generateH2SuggestionDirectMock).not.toHaveBeenCalled();
     expect(generateViaProxyMock).not.toHaveBeenCalled();
-  });
-});
-
-describe("generateAllH2Suggestions", () => {
-  it("byok → returns an array, one Direct-generated suggestion per input heading", async () => {
-    setMode("byok");
-    useStore.setState({ apiKey: TEST_KEY });
-    generateH2SuggestionDirectMock.mockImplementation(async (_key, h2Text) => `optimized: ${h2Text}`);
-
-    const result = await generateAllH2Suggestions(["Intro", "Features", "Pricing"], "kw", advancedOptions);
-
-    expect(Array.isArray(result)).toBe(true);
-    expect(result).toEqual(["optimized: Intro", "optimized: Features", "optimized: Pricing"]);
-    expect(generateH2SuggestionDirectMock).toHaveBeenCalledTimes(3);
-    expect(generateH2SuggestionDirectMock).toHaveBeenNthCalledWith(1, TEST_KEY, "Intro", "kw", advancedOptions);
-  });
-
-  it("proxy path → returns an array and records quota once per heading", async () => {
-    setMode("free");
-
-    const result = await generateAllH2Suggestions(["A", "B"], "kw");
-
-    expect(Array.isArray(result)).toBe(true);
-    expect(result).toEqual(["proxy recommendation", "proxy recommendation"]);
-    expect(generateViaProxyMock).toHaveBeenCalledTimes(2);
-    expect(applyProxyQuotaMock).toHaveBeenCalledTimes(2);
-    expect(applyProxyQuotaMock).toHaveBeenLastCalledWith(testQuota, "free");
-  });
-
-  it("returns an empty array when given no headings (never routes)", async () => {
-    setMode("free");
-
-    const result = await generateAllH2Suggestions([], "kw");
-
-    expect(result).toEqual([]);
-    expect(generateViaProxyMock).not.toHaveBeenCalled();
-    expect(generateH2SuggestionDirectMock).not.toHaveBeenCalled();
-  });
-
-  it("keeps successful suggestions when one generation fails (quota already spent)", async () => {
-    setMode("free");
-    generateViaProxyMock
-      .mockResolvedValueOnce({ recommendation: "ok A", model: "m", quota: testQuota, authenticated: false })
-      .mockRejectedValueOnce(new Error("upstream 502"))
-      .mockResolvedValueOnce({ recommendation: "ok C", model: "m", quota: testQuota, authenticated: false });
-
-    const result = await generateAllH2Suggestions(["A", "B", "C"], "kw");
-
-    expect(result).toEqual(["ok A", null, "ok C"]);
-  });
-
-  it("throws the first error only when every generation fails", async () => {
-    setMode("free");
-    generateViaProxyMock.mockRejectedValue(new Error("backend down"));
-
-    await expect(generateAllH2Suggestions(["A", "B"], "kw")).rejects.toThrow("backend down");
   });
 });
 

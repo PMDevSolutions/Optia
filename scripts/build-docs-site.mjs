@@ -126,15 +126,15 @@ const PAGES = [
     category: "content",
     slug: "h2-headings",
     title: "Keywords in H2 headings",
-    checks: ["H2 headings contain target keyword"],
-    what: "Optia checks whether at least one <code>&lt;h2&gt;</code> on the page contains your target keyword.",
+    checks: ["An H2 heading contains the target keyword"],
+    what: "Optia checks whether at least one <code>&lt;h2&gt;</code> in your main content contains your target keyword. One is enough.",
     why: "H2s label the major sections of your content. Echoing the target keyword in at least one of them reinforces topical relevance, helps search engines match section passages to queries, and reassures skimming readers that the page covers what they came for.",
     fixes: [
       "Work the exact keyword (not just a synonym) into one or two H2s where it fits naturally.",
       "Keep headings honest — an H2 must still describe its section.",
       "Don't force it into every heading; one or two placements is enough.",
     ],
-    ai: "Use Optia's per-heading suggestions (or Generate All) to get rewritten, copy-ready H2s that include your keyword.",
+    ai: "Optia picks the H2 closest to your keyword and can write a version that includes it. To rewrite a different one, show all headings.",
   },
   {
     category: "content",

@@ -1,11 +1,11 @@
 import { useEffect, useCallback } from "react";
 import { useStore } from "@/lib/store";
 import { useEntitlementStore } from "@/lib/entitlement-store";
-import { runSEOChecks, getIntroduction } from "@/lib/seo-analyzer";
+import { runSEOChecks } from "@/lib/seo-analyzer";
 import { calculateAnalysis } from "@/lib/scoring";
 import { fetchAndAnalyzePage } from "@/lib/fetch-page";
 import { detectLanguage } from "@/lib/languages";
-import { generateRecommendation, generateAllH2Suggestions } from "@/lib/ai";
+import { generateAutoSuggestions } from "@/lib/auto-suggestions";
 import { aiStatusNow } from "@/lib/entitlement-store";
 import { recordAnalysis, reportUsageIfDue } from "@/lib/usage";
 import {
@@ -27,90 +27,10 @@ import { LoadingPage } from "./pages/LoadingPage";
 import { ScorePage } from "./pages/ScorePage";
 import { SubscoresPage } from "./pages/SubscoresPage";
 import { extractPageDataInline } from "@/lib/extract-page-data-inline";
-import type { PageSEOData, SEOCheck, SEOAnalysis } from "@/types/seo";
+import type { PageSEOData } from "@/types/seo";
 
 const isDevMode =
   typeof chrome === "undefined" || chrome.tabs === undefined;
-
-/** Auto-generate AI recommendations for failing copyable checks and H2 suggestions. */
-async function generateAIRecommendations(
-  analysis: SEOAnalysis,
-  keyword: string,
-  advancedOptions?: { pageType?: string; secondaryKeywords?: string; languageCode?: string },
-): Promise<string | null> {
-  const allChecks = analysis.categories.flatMap((c) => c.checks);
-  const promises: Promise<void>[] = [];
-  for (const check of allChecks) {
-    if (check.status === "pass") continue;
-
-    // Auto-generate H2 suggestions
-    if (check.id === "h2-keyword" && check.h2Recommendations?.length) {
-      promises.push(
-        generateAllH2Suggestions(
-          check.h2Recommendations.map((h) => h.text),
-          keyword,
-          advancedOptions,
-        ).then((suggestions) => {
-          check.h2Recommendations!.forEach((h, i) => {
-            h.suggestion = suggestions[i] ?? "";
-          });
-        }),
-      );
-      continue;
-    }
-
-    // Auto-generate text recommendations for copyable checks
-    if (check.copyable) {
-      const context = getCheckContext(check, analysis);
-      promises.push(
-        generateRecommendation(check.id, keyword, context, advancedOptions)
-          .then((rec) => { check.recommendation = rec; }),
-      );
-    }
-  }
-
-  if (promises.length === 0) return null;
-
-  const settled = await Promise.allSettled(promises);
-  const failures = settled.filter((r) => r.status === "rejected");
-
-  if (failures.length === 0) return null;
-
-  // Determine error type from the first failure
-  const firstError = (failures[0] as PromiseRejectedResult).reason as Error | undefined;
-  const errorName = firstError?.name ?? "";
-  const errorMsg = firstError?.message ?? String(firstError);
-
-  // Proxy quota / unavailable errors carry friendly, actionable copy — surface it.
-  if (errorName === "AiUnavailableError" || errorName === "AiProxyError") {
-    return errorMsg;
-  }
-  // BYO-key (Anthropic SDK) auth/rate errors.
-  if (errorMsg.includes("401") || errorMsg.includes("authentication")) {
-    return "Invalid Anthropic API key — AI suggestions could not be generated.";
-  }
-  if (errorMsg.includes("429") || errorMsg.includes("rate_limit")) {
-    return "Anthropic rate limit reached — some AI suggestions were skipped.";
-  }
-
-  if (failures.length === settled.length) {
-    return `AI suggestions failed: ${errorMsg}`;
-  }
-
-  return `${failures.length} of ${settled.length} AI suggestions failed to generate.`;
-}
-
-function getCheckContext(check: SEOCheck, analysis: SEOAnalysis): string {
-  switch (check.id) {
-    case "title-keyword": return analysis.pageData.title;
-    case "meta-description-keyword": return analysis.pageData.metaDescription;
-    case "keyword-url": return analysis.pageData.url;
-    case "h1-keyword": return analysis.pageData.h1[0] ?? "";
-    // The same paragraph the check read, never just the first <p> (#98).
-    case "keyword-intro": return getIntroduction(analysis.pageData);
-    default: return check.details ?? "";
-  }
-}
 
 /** Send a message to the service worker, handling MV3 error edge cases. */
 async function sendToServiceWorker<T>(
@@ -411,7 +331,7 @@ export default function App() {
           languageCode: settings.language,
         };
 
-        generateAIRecommendations(
+        generateAutoSuggestions(
           analysis,
           settings.keyword,
           advancedOptions,

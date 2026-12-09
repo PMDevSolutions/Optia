@@ -1,6 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from "react";
-import { Copy, RefreshCw, Check, Sparkles } from "lucide-react";
-import { Button } from "./ui/Button";
+import { Copy, RefreshCw, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { aiErrorMessage } from "@/lib/ai-error";
 
@@ -12,8 +11,9 @@ interface H2Item {
 
 interface H2SelectionListProps {
   items: H2Item[];
+  /** The heading to offer first. One H2 with the keyword passes the check (#108). */
+  suggestedIndex?: number;
   onRegenerateOne: (index: number, h2Text: string) => Promise<string>;
-  onRegenerateAll: () => Promise<(string | null)[]>;
   onToast: (message: string) => void;
   aiDisabled?: boolean;
   className?: string;
@@ -28,8 +28,8 @@ function omitIndex(errors: Record<number, string>, index: number): Record<number
 
 export function H2SelectionList({
   items,
+  suggestedIndex = 0,
   onRegenerateOne,
-  onRegenerateAll,
   onToast,
   aiDisabled = false,
   className,
@@ -75,9 +75,9 @@ export function H2SelectionList({
   }, [suggestions, adjustHeight]);
   const [loadingItems, setLoadingItems] = useState<Set<number>>(new Set());
   const [copiedItems, setCopiedItems] = useState<Set<number>>(new Set());
-  const [loadingAll, setLoadingAll] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   // Per-item generation failures, shown inside each item's card until that
-  // item is retried or a later Generate All fills it (#67).
+  // item is retried (#67).
   const [errors, setErrors] = useState<Record<number, string>>({});
 
   const handleRegenerateOne = useCallback(
@@ -103,44 +103,6 @@ export function H2SelectionList({
     [onRegenerateOne, onToast],
   );
 
-  const handleRegenerateAll = useCallback(async () => {
-    setLoadingAll(true);
-    setErrors({});
-    try {
-      const results = await onRegenerateAll();
-      // Keep every suggestion that succeeded; failed slots stay empty for
-      // per-item retry (their quota was refunded server-side) and say so.
-      setSuggestions((prev) => {
-        const next = { ...prev };
-        items.forEach((item, i) => {
-          const result = results[i];
-          if (result != null) next[item.index] = result;
-        });
-        return next;
-      });
-      setErrors(() => {
-        const next: Record<number, string> = {};
-        items.forEach((item, i) => {
-          if (results[i] == null) next[item.index] = "Failed to generate";
-        });
-        return next;
-      });
-      const failed = items.filter((_, i) => results[i] == null).length;
-      onToast(
-        failed === 0
-          ? "All H2 suggestions generated"
-          : `Generated ${items.length - failed} of ${items.length} — retry the rest individually`,
-      );
-    } catch (err) {
-      // onRegenerateAll rejects only when every generation failed.
-      const message = aiErrorMessage(err, "Failed to generate suggestions");
-      onToast(message);
-      setErrors(Object.fromEntries(items.map((item) => [item.index, message])));
-    } finally {
-      setLoadingAll(false);
-    }
-  }, [items, onRegenerateAll, onToast]);
-
   const handleCopy = useCallback(
     async (index: number) => {
       const text = suggestions[index];
@@ -159,24 +121,13 @@ export function H2SelectionList({
     [suggestions, onToast],
   );
 
+  const visibleItems = showAll ? items : [items[suggestedIndex] ?? items[0]];
+
   return (
     <div className={cn("flex flex-col gap-3", className)}>
-      <div className="flex items-center justify-between">
-        <span className="text-body-12 uppercase tracking-wider text-muted">
-          H2 Heading Suggestions
-        </span>
-        <Button
-          size="small"
-          variant="secondary"
-          onClick={handleRegenerateAll}
-          loading={loadingAll}
-          disabled={aiDisabled}
-          title={aiDisabled ? "Activate Optia Pro or add your own Anthropic key in options" : undefined}
-        >
-          <Sparkles className="h-3 w-3" />
-          Generate All
-        </Button>
-      </div>
+      <span className="text-body-12 uppercase tracking-wider text-muted">
+        {showAll ? "H2 Headings" : "Suggested H2 to change"}
+      </span>
 
       {aiDisabled && (
         <p className="text-body-12 text-muted opacity-70">
@@ -184,7 +135,7 @@ export function H2SelectionList({
         </p>
       )}
 
-      {items.map((item) => {
+      {visibleItems.map((item) => {
         const suggestion = suggestions[item.index] ?? "";
         const isLoading = loadingItems.has(item.index);
         const isCopied = copiedItems.has(item.index);
@@ -247,6 +198,16 @@ export function H2SelectionList({
           </div>
         );
       })}
+
+      {items.length > 1 && (
+        <button
+          type="button"
+          onClick={() => setShowAll((shown) => !shown)}
+          className="self-start text-body-12 font-semibold text-brand hover:underline"
+        >
+          {showAll ? "Show one heading" : `Show all ${items.length} headings`}
+        </button>
+      )}
     </div>
   );
 }

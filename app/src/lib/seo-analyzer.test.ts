@@ -591,6 +591,40 @@ describe("runSEOChecks", () => {
       expect(findCheck(checks, "h2-keyword").status).toBe("fail");
     });
 
+    describe("h2-keyword says one heading is enough (#108)", () => {
+      const h2Check = (h2: string[], keyword = "Baltimore SEO") =>
+        findCheck(runSEOChecks(makePageData({ h2 }), { keyword }), "h2-keyword");
+
+      it("titles the check for a single heading", () => {
+        expect(h2Check(["Prices"]).title).toBe("An H2 heading contains the target keyword");
+      });
+
+      it("counts toward one while failing", () => {
+        expect(h2Check(["Prices", "Questions", "Start Here"]).details).toBe(
+          "None of the 3 H2 headings has the keyword. One is enough.",
+        );
+        expect(h2Check(["Prices"]).details).toBe("The only H2 heading doesn't have the keyword. One is enough.");
+      });
+
+      it("never shows a bare fraction while passing", () => {
+        expect(h2Check(["What Baltimore SEO Costs", "Questions"]).details).toBe(
+          "1 of 2 H2 headings has the keyword. One is enough.",
+        );
+        expect(h2Check(["Baltimore SEO Prices", "Baltimore SEO Questions"]).details).toBe(
+          "2 of 2 H2 headings have the keyword. One is enough.",
+        );
+        expect(h2Check(["Baltimore SEO Prices"]).details).toBe("The only H2 heading has the keyword.");
+      });
+
+      it("suggests the heading that shares the most words with the keyword", () => {
+        expect(h2Check(["Prices", "How SEO Works", "SEO for Baltimore Shops"]).suggestedH2Index).toBe(2);
+      });
+
+      it("suggests the first heading with text when none shares a word", () => {
+        expect(h2Check(["", "Prices", "Questions"]).suggestedH2Index).toBe(1);
+      });
+    });
+
     it("h2-keyword: fails when no H2s exist", () => {
       const checks = runSEOChecks(makePageData({ h2: [] }), {
         keyword: "keywords",

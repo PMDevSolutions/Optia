@@ -65,6 +65,8 @@ export interface SEOCheck {
   learnMoreUrl?: string;
   recommendation?: string;
   h2Recommendations?: { index: number; text: string; suggestion: string }[];
+  /** The one h2Recommendations entry the panel offers first (#108). */
+  suggestedH2Index?: number;
   imageData?: ImageData[];
   copyable?: boolean;
 }
