@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "1.0.1",
   "generatedAt": "2026-08-23T14:00:00Z",
   "sources": [
     "docs/chrome-web-store-listing.md (live listing copy)",
@@ -38,7 +38,7 @@
     "pointOfView": "Dual POV: personal channels (Paul's LinkedIn, Reddit, X) speak as the builder — first-person singular 'I'. Product surfaces (store listing, site, docs, email, ads) use product voice addressing 'you'. Never fake-corporate 'we' for a solo builder; 'we/our' is acceptable only in product-voice privacy/billing statements where it means PMDS.",
     "examplePhrases": [
       "The analysis itself is free, unlimited, and runs locally in your browser.",
-      "No tracking, no ads, no analytics, and your data is never sold.",
+      "No ad trackers, no ads, no analytics services, and your data is never sold.",
       "25 AI recommendations a month free — no account, no API key.",
       "Built this because I got tired of switching between SEO tools that either cost too much or required accounts just to see basic recommendations."
     ]

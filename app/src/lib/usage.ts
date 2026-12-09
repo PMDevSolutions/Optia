@@ -2,14 +2,15 @@ import { BACKEND_BASE_URL } from "@/lib/entitlement-keys";
 import { currentAiPeriod, getInstallId } from "@/lib/entitlement";
 import { getStorageItem, setStorageItem } from "@/lib/storage";
 
-// Anonymous usage counts (#80; backend half optia-backend#30). Each completed
+// Usage counts (#80; backend half optia-backend#30). Each completed
 // page analysis adds one to this install's count for the calendar month, kept
 // in local storage. At most once a day, right after an analysis, the running
 // totals go to POST /usage/analysis as { installId, period, count } and nothing
 // else: no URLs, no page content, no scores. The backend keeps the highest
 // count it has seen for a month, so re-sending a total is harmless. Turning
-// off "Share anonymous usage counts" in Options keeps the local count (Options
-// still shows it) and stops every report.
+// off "Share usage counts" in Options keeps the local count (Options still shows
+// it) and stops every report.
+// Copy must not describe this count as unidentifiable: the install id is a persistent identifier, and a Pro seat ties it to a license.
 
 export const ANALYSIS_COUNTS_KEY = "usage_analyses";
 export const USAGE_REPORT_KEY = "usage_report";
@@ -67,7 +68,7 @@ export async function getMonthlyAnalysisCount(now: Date = new Date()): Promise<n
   return counts?.[currentAiPeriod(now)] ?? 0;
 }
 
-/** The "Share anonymous usage counts" setting. Unset means on. */
+/** The "Share usage counts" setting. Unset means on. */
 export async function isUsageSharingEnabled(): Promise<boolean> {
   return (await getStorageItem<boolean>(SHARE_USAGE_KEY)) !== false;
 }
@@ -84,7 +85,7 @@ let reportInFlight: Promise<void> | null = null;
  * past 24 hours. Never throws: a failed report waits for the next day.
  */
 export function reportUsageIfDue(now: Date = new Date()): Promise<void> {
-  reportInFlight ??= sendDueReport(now)
+  reportInFlight ??= sendWithLock(now)
     .catch(() => undefined)
     .finally(() => {
       reportInFlight = null;
@@ -92,12 +93,29 @@ export function reportUsageIfDue(now: Date = new Date()): Promise<void> {
   return reportInFlight;
 }
 
+/**
+ * Two side panels can finish an analysis at the same moment. The lock spans
+ * every Optia page, so only the first gets past the once-a-day check (#97).
+ */
+async function sendWithLock(now: Date): Promise<void> {
+  if (!navigator.locks) return sendDueReport(now);
+  await navigator.locks.request("optia-usage-report", () => sendDueReport(now));
+}
+
 async function sendDueReport(now: Date): Promise<void> {
   if (!(await isUsageSharingEnabled())) return;
   const state = await getStorageItem<UsageReportState>(USAGE_REPORT_KEY);
   const sinceLastAttempt = now.getTime() - (state?.lastAttemptAt ?? 0);
-  // A negative gap means the clock moved back; treat that as due rather than stall.
-  if (sinceLastAttempt >= 0 && sinceLastAttempt < DAY_MS) return;
+  if (sinceLastAttempt < 0) {
+    // The clock moved back. Start the day over by the new clock: nothing is
+    // sent twice, and the next report is a day away rather than stalled.
+    await setStorageItem<UsageReportState>(USAGE_REPORT_KEY, {
+      lastAttemptAt: now.getTime(),
+      sent: state?.sent ?? {},
+    });
+    return;
+  }
+  if (sinceLastAttempt < DAY_MS) return;
 
   const counts = (await getStorageItem<AnalysisCounts>(ANALYSIS_COUNTS_KEY)) ?? {};
   const sent = keepReportable(state?.sent ?? {}, now);

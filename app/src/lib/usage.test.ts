@@ -261,13 +261,28 @@ describe("reportUsageIfDue", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it("treats a clock that moved backwards as due instead of stalling", async () => {
+  it("after the clock moves backwards, waits a day by the new clock (#97)", async () => {
     const fetchMock = stubFetch(accepted);
     await setStorageItem(USAGE_REPORT_KEY, { lastAttemptAt: at(OCT_15, 72).getTime(), sent: {} });
     await recordAnalysis(OCT_15);
 
     await reportUsageIfDue(OCT_15);
+    await reportUsageIfDue(at(OCT_15, 23));
+    expect(fetchMock).not.toHaveBeenCalled();
 
+    await reportUsageIfDue(at(OCT_15, 24));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("takes a lock shared by every Optia page, so two panels cannot both report (#97)", async () => {
+    const request = vi.fn((_name: string, run: () => Promise<void>) => run());
+    vi.stubGlobal("navigator", { locks: { request } });
+    const fetchMock = stubFetch(accepted);
+    await recordAnalysis(OCT_15);
+
+    await reportUsageIfDue(OCT_15);
+
+    expect(request).toHaveBeenCalledWith("optia-usage-report", expect.any(Function));
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 

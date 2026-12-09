@@ -211,7 +211,7 @@ export default function App() {
 
       setAnalysis(analysis);
 
-      // Count the completed analysis, then send the once-a-day anonymous usage
+      // Count the completed analysis, then send the once-a-day usage
       // report if one is due (#80). Fire-and-forget: it never delays results.
       void recordAnalysis()
         .then(() => reportUsageIfDue())

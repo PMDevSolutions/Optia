@@ -478,12 +478,13 @@ describe("Options page", () => {
     expect(await screen.findByText("3 pages analyzed this month.")).toBeInTheDocument();
   });
 
-  it("shares anonymous usage counts by default and turns sharing off immediately", async () => {
+  it("shares usage counts by default and turns sharing off immediately", async () => {
     const user = userEvent.setup();
     render(<Options />);
 
-    const toggle = await screen.findByLabelText(/share anonymous usage counts/i);
+    const toggle = await screen.findByLabelText(/share usage counts/i);
     expect(toggle).toBeChecked();
+    expect(screen.queryAllByText(/anonym/i)).toHaveLength(0);
     expect(screen.getByText(/at most once a day/i)).toHaveTextContent(
       /never urls, page content, keywords or scores/i,
     );
@@ -500,7 +501,7 @@ describe("Options page", () => {
     render(<Options />);
 
     await waitFor(() => {
-      expect(screen.getByLabelText(/share anonymous usage counts/i)).not.toBeChecked();
+      expect(screen.getByLabelText(/share usage counts/i)).not.toBeChecked();
     });
     expect(screen.getByText(/nothing is sent/i)).toBeInTheDocument();
   });

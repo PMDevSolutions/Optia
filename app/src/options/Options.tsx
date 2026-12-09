@@ -425,7 +425,7 @@ export function Options() {
             <div className="flex flex-col gap-1.5 border-t border-border pt-5">
               <Toggle
                 id="share-usage-counts"
-                label="Share anonymous usage counts"
+                label="Share usage counts"
                 checked={shareUsage}
                 onChange={(checked) => {
                   // Acts immediately, like the key toggle above; no Save needed.

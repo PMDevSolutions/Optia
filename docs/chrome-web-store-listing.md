@@ -62,7 +62,7 @@ Note: Optia Pro is purchased from us and billed securely through Stripe — not 
 
 **PRIVACY FIRST**
 
-All SEO analysis happens locally in your browser. When you request an AI recommendation, only the relevant page snippets (like the current title and your keyword) are sent to our AI service to generate the suggestion — nothing else, and never in the background. At most once a day, Optia also sends one anonymous number: how many pages you analyzed this month, with a random install ID. No URLs, page content or scores, and you can turn it off in Options. No accounts required for the free tier. No tracking, no ads, no analytics services, and your data is never sold. Pro users who bring their own Anthropic key talk to Anthropic directly; the key never leaves the browser.
+All SEO analysis happens locally in your browser. To write an AI recommendation, Optia sends your keyword and the page snippet being improved, such as the current title, a heading or the page URL, to Claude (Anthropic) through Optia's hosted service. On the free tier that happens only when you click for a recommendation; on Pro, recommendations for checks that did not pass are generated right after each analysis. Hosted requests also include a random install ID, and on Pro a signed token that proves your license. At most once a day, Optia also sends a monthly usage count: the number of pages you analyzed that month, with the same install ID and no URLs, page content or scores. On a Pro install, Optia's servers can connect that install ID to your license and the email on your subscription. You can turn the count off in Options. No accounts required for the free tier. No ads, no ad trackers, no analytics services, and your data is never sold. Pro users who bring their own Anthropic key talk to Anthropic directly; the key goes only to Anthropic and never touches Optia's servers.
 
 Full privacy policy: https://pmdevsolutions.github.io/Optia/privacy.html
 
@@ -93,7 +93,7 @@ Optia's single purpose is on-page SEO analysis: it scores the page the user is v
 |---|---|
 | `tabs` | Identify the active tab so the side panel analyzes the page the user is viewing, and detect navigation to refresh results. |
 | `sidePanel` | Optia's entire UI runs in Chrome's side panel, opened from the toolbar action. |
-| `storage` | Store the user's settings, keyword history, license entitlement, and (Pro) their own API key locally. Nothing is synced or transmitted. |
+| `storage` | Store the user's settings, keyword history, monthly analysis count, random install ID, license entitlement, and (Pro) their own API key locally. Nothing is synced; the install ID, the monthly count and the license key go to Optia's backend only as the privacy policy describes, and the API key goes only to Anthropic. |
 | `scripting` | Inject the analysis content script that reads the page's SEO elements and optionally highlights issues in place. |
 | `alarms` | Periodically refresh the Pro license entitlement token in the background. |
 | Host access `<all_urls>` | The user can analyze any page they choose to open; the content script must be able to read the DOM of that page. It extracts SEO data only when the user runs an analysis. |
