@@ -27,39 +27,39 @@
 <main>
   <a class="home" href="index.html">← Optia home</a>
   <h1>Optia Privacy Policy</h1>
-  <p class="dates">Effective date: August 20, 2026 · Last updated: October 24, 2026</p>
+  <p class="dates">Effective date: August 20, 2026 · Last updated: December 8, 2026</p>
 
   <p>Optia ("we", "our") is a Chrome extension operated by Paul Mulligan Development Solutions (PMDS) that analyzes web pages for SEO issues and generates AI-powered recommendations. This policy explains what data Optia handles, where it goes, and the choices you have.</p>
 
   <h2>The short version</h2>
   <div class="tldr"><ul>
     <li>SEO analysis runs <strong>locally in your browser</strong>. Pages you visit are not sent anywhere just by browsing.</li>
-    <li>When you explicitly request an AI recommendation, the relevant page snippets are sent to our AI service (or directly to Anthropic if you use your own API key) to generate the suggestion.</li>
-    <li>At most once a day, Optia sends us one <strong>anonymous usage count</strong>: a random install ID, the month, and how many pages you analyzed that month. No URLs, page content, keywords or scores. You can turn it off in Optia's options.</li>
-    <li>We require <strong>no account</strong> for the free tier, and we use <strong>no analytics services, no ads, and no trackers</strong>. We never sell your data.</li>
+    <li>When you request an AI recommendation, or on Pro right after each analysis, the relevant page snippets are sent to our AI service (or directly to Anthropic if you use your own API key) to generate the suggestion.</li>
+    <li>At most once a day, Optia sends us a <strong>usage count</strong>: a random install ID, the month, and how many pages you analyzed that month. No URLs, page content, keywords or scores. You can turn it off in Optia's options.</li>
+    <li>We require <strong>no account</strong> for the free tier, and we use <strong>no analytics services, no ads, and no ad trackers</strong>. We never sell your data.</li>
     <li>Your own Anthropic API key (Pro option) is stored only in your browser and <strong>never sent to our servers</strong> — enforced server-side: our backend does not accept caller API keys.</li>
   </ul></div>
 
   <h2>Data we handle, and where it goes</h2>
 
-  <h3>1. Page content you analyze (stays local by default)</h3>
-  <p>When you run an analysis, Optia's content script reads the current page's SEO-relevant elements (title, meta tags, headings, image alt attributes, link structure, body text) inside your browser and computes the score locally. This data is not transmitted. Running an analysis adds one to the monthly count described in section 4; nothing about the page itself goes with it.</p>
+  <h3>1. Page content you analyze (scored locally)</h3>
+  <p>When you run an analysis, Optia's content script reads the current page's SEO-relevant elements (title, meta tags, headings, image alt attributes, link structure, body text) inside your browser and computes the score locally. The score is computed and kept on your device; on Pro, the snippets described in section 2 are sent right after each analysis to write suggestions. Running an analysis adds one to the monthly count described in section 4; nothing about the page itself goes with it.</p>
 
-  <h3>2. AI recommendation requests (sent only when you click)</h3>
-  <p>When you request an AI suggestion, Optia sends the minimum needed to generate it — your target keyword and the relevant page snippet (e.g., the current title, a heading, or an image reference), plus any page-type or secondary-keyword context you configured:</p>
+  <h3>2. AI recommendation requests (on click, or after each analysis on Pro)</h3>
+  <p>When you request an AI suggestion, or on Pro right after each analysis for the checks that did not pass, Optia sends the minimum needed to generate it — your target keyword and the relevant page snippet (e.g., the current title, a heading, the page URL, or an image reference), plus any language, page type or secondary keywords you set (Pro only):</p>
   <ul>
     <li><strong>Hosted mode (default, free and Pro):</strong> sent to our backend (<code>api.optia-api.com</code>, Cloudflare Workers), which forwards it to Anthropic's Claude API to generate the suggestion. Our backend meters usage counts; it does not build profiles from request content. Anthropic processes the snippets as our AI provider (<a href="https://www.anthropic.com/legal/privacy">Anthropic's privacy policy</a>).</li>
-    <li><strong>Bring-your-own-key mode (Pro):</strong> sent directly from your browser to Anthropic using your key. Our servers are not involved at all.</li>
+    <li><strong>Bring-your-own-key mode (Pro):</strong> sent directly from your browser to Anthropic using your key. Optia's servers are not involved, except that if Anthropic rejects your key, Optia tells you and sends that request through the hosted service instead, without your key.</li>
   </ul>
 
   <h3>3. Install identifier</h3>
-  <p>Your extension generates a random install ID. It is sent with hosted AI requests, where it meters the monthly allowance; with Pro checkout and license activation, where it ties a license seat to this browser; and with the usage count in section 4. It is not linked to your identity and resets if you reinstall.</p>
+  <p>Your extension generates a random install ID the first time it needs one. It is sent with hosted AI requests, where it meters the free monthly allowance; with Pro checkout and license activation, refresh and release, where it ties a license seat to this browser; and with the usage count in section 4. Optia does not derive it from your name, email, device or browsing. It stays the same across browser restarts, and clearing your cache or browsing history does not reset it; uninstalling Optia removes it, and a reinstall starts with a new one. If you buy or activate Optia Pro, Optia's backend records this install ID against your license seat, with when it was activated and last refreshed, and a checkout started from this install also gives it to Stripe, which keeps it with your subscription. For that install, the ID can therefore be connected to the email on your subscription.</p>
 
-  <h3>4. Anonymous usage count (on unless you turn it off)</h3>
-  <p>Optia counts the pages you analyze each month, on your device. At most once a day, after you run an analysis, it sends that count to our backend (<code>api.optia-api.com</code>). The report contains only three things: your install ID, the month (for example <code>2026-11</code>), and how many pages you have analyzed that month. It never contains URLs, page content, keywords or scores. This applies on every plan. We use the counts to see how much Optia is used, so the free tier's limits are set from real numbers. To stop the reports, turn off <strong>Share anonymous usage counts</strong> in Optia's options. Optia keeps counting on your device, so the options page can still show you the number, but sends nothing.</p>
+  <h3>4. Usage count (on unless you turn it off)</h3>
+  <p>Optia counts the pages you analyze each month, on your device. At most once a day, after you run an analysis, it sends that count to our backend (<code>api.optia-api.com</code>). The report contains only three things: your install ID, the month (for example <code>2026-11</code>), and how many pages you have analyzed that month. After a month ends, the next report also carries that month's final total if it grew since the last report. It never contains URLs, page content, keywords or scores. This applies on every plan. We use the counts to see how much Optia is used, so the free tier's limits are set from real numbers. To stop the reports, turn off <strong>Share usage counts</strong> in Optia's options. Optia keeps counting on your device, so the options page can still show you the number, but sends nothing.</p>
 
   <h3>5. License and billing data (Pro only)</h3>
-  <p>If you purchase Optia Pro, checkout and payment are handled by <strong>Stripe</strong> — we never see your card details (<a href="https://stripe.com/privacy">Stripe's privacy policy</a>). Our backend stores what's needed to operate your license: your license key, subscription status, and billing-portal linkage. Activating Pro stores a signed entitlement token in your browser, refreshed periodically. Pro is billed by us through Stripe, not through the Chrome Web Store.</p>
+  <p>If you purchase Optia Pro, checkout and payment are handled by <strong>Stripe</strong> — we never see your card details (<a href="https://stripe.com/privacy">Stripe's privacy policy</a>). Optia's backend stores what is needed to operate your license: a hash of your license key, the email Stripe reports for the purchase, your Stripe customer and subscription IDs, the subscription status and renewal date, and the install IDs that hold its seats. Activating Pro stores a signed entitlement token in your browser, refreshed periodically. Pro is billed by us through Stripe, not through the Chrome Web Store.</p>
 
   <h3>6. Your Anthropic API key (Pro, optional)</h3>
   <p>Stored only in Chrome's local extension storage on your device. Used exclusively for direct browser-to-Anthropic requests. Never transmitted to our backend, logged by us, or synced.</p>

@@ -18,7 +18,7 @@ export const LICENSE_KEY_KEY = "license_key";
 export const INSTALL_ID_KEY = "install_id";
 // Server-authoritative AI quota snapshots, refreshed from every /ai/generate
 // response. Pro quota is license-scoped; free quota is install-scoped and
-// survives license changes (it is the anonymous free allowance).
+// survives license changes (it is the free allowance, keyed on the install id).
 export const PRO_AI_QUOTA_KEY = "pro_ai_quota";
 export const FREE_AI_QUOTA_KEY = "free_ai_quota";
 export const REFRESH_FAILURES_KEY = "entitlement_refresh_failures";
@@ -104,7 +104,10 @@ export async function verifyEntitlementToken(
   }
 }
 
-/** Stable anonymous install id, generated once per profile (seat identity). */
+/**
+ * Stable random install id (crypto.randomUUID), created on first use and kept in
+ * chrome.storage.local until uninstall (seat identity).
+ */
 // In-flight memo so concurrent callers share one read-or-create. Without it,
 // a first-ever generate-all fires N concurrent calls that all read "no id yet"
 // and mint N different ids — the proxy then meters N separate free-quota

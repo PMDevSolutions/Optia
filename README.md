@@ -46,10 +46,10 @@ matrix is in [`docs/free-vs-pro-gating.md`](./docs/free-vs-pro-gating.md).
 
 The user-facing policy lives at [pmdevsolutions.github.io/Optia/privacy.html](https://pmdevsolutions.github.io/Optia/privacy.html) (source: [`site/privacy.html`](./site/privacy.html), mirrored in [`docs/privacy-policy.md`](./docs/privacy-policy.md) — keep them in sync). The short version:
 
-- SEO analysis runs **locally**; page content is not transmitted by browsing or analyzing.
-- AI requests send only the keyword + relevant page snippets — to the Optia backend (Cloudflare Workers → Anthropic) in hosted mode, or **directly to Anthropic** in Pro bring-your-own-key mode (the key never touches the backend; enforced server-side).
-- The backend stores licenses and coarse usage counters, never page content or profiles. Billing is handled entirely by **Stripe** — no card data ever touches Optia.
-- A usage count, at most once a day: a random install ID, the month and the number of pages analyzed that month, nothing else (no URLs or page content). The backend can link a Pro install's ID to its license. On by default; the usage-count switch in Options turns it off.
+- SEO analysis runs **locally**; browsing transmits no page content, and neither does analyzing on the free tier (on Pro, each analysis also sends the snippets it writes suggestions for).
+- AI requests send the keyword + relevant page snippets (hosted requests also carry the install ID; Pro sends them right after each analysis) — to the Optia backend (Cloudflare Workers → Anthropic) in hosted mode, or **directly to Anthropic** in Pro bring-your-own-key mode (the key never touches the backend; enforced server-side).
+- The backend stores licenses (with the subscriber's email and the install IDs that hold seats) and monthly usage counters, never page content. Billing is handled entirely by **Stripe** — no card data ever touches Optia.
+- A usage count, at most once a day: a random install ID, the month and the number of pages analyzed that month, nothing else (no URLs or page content). The backend can link a Pro install's ID to its license. On by default; "Share usage counts" in Options turns it off.
 - No ads, no ad trackers, no analytics services, no data sales. Data requests: [open an issue](https://github.com/PMDevSolutions/Optia/issues).
 
 Chrome Web Store data-safety answers are maintained in [`docs/chrome-web-store-data-disclosure.md`](./docs/chrome-web-store-data-disclosure.md); the full listing source is [`docs/chrome-web-store-listing.md`](./docs/chrome-web-store-listing.md).

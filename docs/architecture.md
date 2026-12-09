@@ -71,7 +71,7 @@ Notes the diagram can't carry:
   analysis, the side panel sends `{ installId, period, count }` (the month's
   running total of pages analyzed) to `POST /usage/analysis`. The backend keeps
   the highest count per install and month, so a re-sent total changes nothing.
-  "Share anonymous usage counts" in Options stops the reports; the local count
+  "Share usage counts" in Options stops the reports; the local count
   continues. Nothing enforces a limit on analyses (#80, optia-backend#30).
 - **BYO-key requests never touch the backend** — the proxy deliberately ignores
   any `Authorization` header, so user keys cannot transit our infrastructure
