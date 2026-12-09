@@ -9,6 +9,7 @@ import {
   tokenizeWords,
   urlPathContainsKeyphrase,
 } from "@/lib/keyphrase";
+import { SUGGESTION_LENGTHS } from "@/lib/suggestion-length";
 
 export interface AnalyzerOptions {
   keyword: string;
@@ -122,7 +123,8 @@ function describeH2Count(withKeyword: number, total: number): string {
  * (https://developers.google.com/search/docs/appearance/title-link).
  * There is no floor (#107): a short title that describes the page passes.
  */
-const TITLE_LENGTH_ESTIMATE = 60;
+const TITLE_LENGTH_ESTIMATE = SUGGESTION_LENGTHS["title-keyword"].max;
+const DESCRIPTION_LENGTH = SUGGESTION_LENGTHS["meta-description-keyword"];
 
 export function runSEOChecks(
   data: PageSEOData,
@@ -191,10 +193,11 @@ export function runSEOChecks(
 
   checks.push({
     id: "meta-description-length",
-    title: "Meta description length is optimal (120-155 characters)",
-    description: "Meta descriptions should be between 120-155 characters.",
+    title: `Meta description length is optimal (${DESCRIPTION_LENGTH.min}-${DESCRIPTION_LENGTH.max} characters)`,
+    description: `Meta descriptions should be between ${DESCRIPTION_LENGTH.min}-${DESCRIPTION_LENGTH.max} characters.`,
     status:
-      data.metaDescription.length >= 120 && data.metaDescription.length <= 155
+      data.metaDescription.length >= DESCRIPTION_LENGTH.min &&
+      data.metaDescription.length <= DESCRIPTION_LENGTH.max
         ? "pass"
         : data.metaDescription.length > 0
           ? "warning"

@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { EditableRecommendation } from "./EditableRecommendation";
+import { EditableRecommendation, RECOMMENDATION_PLACEHOLDER } from "./EditableRecommendation";
 
 beforeEach(() => {
   Object.defineProperty(navigator, "clipboard", {
@@ -100,6 +100,35 @@ describe("EditableRecommendation", () => {
       await user.click(btn);
       expect(onRegenerate).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe("EditableRecommendation character count (optia-backend#33)", () => {
+  const props = {
+    label: "AI Suggested Title",
+    initialValue: "My SEO Title",
+    lengthRange: { max: 14 },
+    onRegenerate: vi.fn(),
+    onToast: vi.fn(),
+  };
+
+  it("follows the text as it is edited and says when it is too long", async () => {
+    const user = userEvent.setup();
+    render(<EditableRecommendation {...props} />);
+    expect(screen.getByText("12 characters")).toBeInTheDocument();
+
+    await user.type(screen.getByRole("textbox"), " | PMDS");
+    expect(screen.getByText("19 characters, over 14")).toBeInTheDocument();
+  });
+
+  it("shows no count before there is a suggestion, or for a field with no limit", () => {
+    const { rerender } = render(
+      <EditableRecommendation {...props} initialValue={RECOMMENDATION_PLACEHOLDER} />,
+    );
+    expect(screen.queryByText(/\d+ characters/)).not.toBeInTheDocument();
+
+    rerender(<EditableRecommendation {...props} lengthRange={undefined} />);
+    expect(screen.queryByText(/\d+ characters/)).not.toBeInTheDocument();
   });
 });
 

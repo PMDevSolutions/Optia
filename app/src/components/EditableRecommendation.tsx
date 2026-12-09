@@ -2,10 +2,17 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import { Copy, RefreshCw, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { aiErrorMessage } from "@/lib/ai-error";
+import type { LengthRange } from "@/lib/suggestion-length";
+import { CharacterCount } from "./CharacterCount";
+
+/** What the box says before there is a suggestion. */
+export const RECOMMENDATION_PLACEHOLDER = "Click regenerate to generate...";
 
 interface EditableRecommendationProps {
   label: string;
   initialValue: string;
+  /** Shows the text's length, marked when it falls outside this range. */
+  lengthRange?: LengthRange;
   onRegenerate: () => Promise<string>;
   onToast: (message: string) => void;
   aiDisabled?: boolean;
@@ -15,6 +22,7 @@ interface EditableRecommendationProps {
 export function EditableRecommendation({
   label,
   initialValue,
+  lengthRange,
   onRegenerate,
   onToast,
   aiDisabled = false,
@@ -116,6 +124,9 @@ export function EditableRecommendation({
         rows={1}
         className="w-full rounded-input bg-surface px-3 py-2 text-body-16 text-ink placeholder:text-faint outline-none focus:ring-1 focus:ring-brand transition-shadow resize-none overflow-hidden"
       />
+      {lengthRange && text && text !== RECOMMENDATION_PLACEHOLDER && (
+        <CharacterCount text={text} range={lengthRange} />
+      )}
       {error && (
         <p role="alert" className="mt-2 text-body-12 text-poor">
           {error}

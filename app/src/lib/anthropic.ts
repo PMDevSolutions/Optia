@@ -73,6 +73,27 @@ async function completeWithRetry(
   throw new Error("Max retries exceeded");
 }
 
+/**
+ * The model sees the keyphrase and one current value, so anything else it says
+ * about the page is invented (optia-backend#33). The hosted prompts
+ * (optia-backend src/lib/ai.ts) carry the same sentence.
+ */
+export const NO_UNSUPPORTED_CLAIMS_RULE =
+  "Use only facts from the current text and the keyphrase. " +
+  "Do not add promises of rankings, traffic, leads or other results, guarantees, urgency, " +
+  "superlatives or credentials (best, #1, top, expert), or any other claim about the business, " +
+  "unless the current text or the keyphrase already makes it.";
+
+/**
+ * The site name a title ends with, separator included (" | PMDS"), or null. Only
+ * a short last part after a spaced pipe, hyphen, dash or dot counts: a colon
+ * usually introduces a subtitle. Same rule as the hosted service.
+ */
+function siteNameSuffix(title: string): string | null {
+  const match = /\s[|\-–—·]\s+([^|–—·]{1,25})$/u.exec(title.trim());
+  return match && match[1].split(/\s+/).length <= 3 ? match[0] : null;
+}
+
 export interface AdvancedOptions {
   pageType?: string;
   secondaryKeywords?: string;
@@ -111,8 +132,9 @@ export async function generateRecommendationDirect(
     ? ` for a ${advancedOptions.pageType.replace("-", " ")}`
     : "";
 
-  const copyableSystem = `You are an SEO expert providing ready-to-use content.
-Create a single, concise, and optimized piece of content that naturally incorporates the keyphrase.
+  const copyableSystem = `You are an SEO editor providing ready-to-use content.
+Write a single, concise piece of content that describes the page accurately and uses the keyphrase naturally.
+${NO_UNSUPPORTED_CLAIMS_RULE}
 Return ONLY the final content with no additional explanation, quotes, or formatting.
 The content must be directly usable by copying and pasting.${advCtx ? " Consider the page type and additional context provided." : ""}${langInst}`;
 
@@ -120,24 +142,32 @@ The content must be directly usable by copying and pasting.${advCtx ? " Consider
 Provide a concise recommendation for improving this SEO issue.${advCtx ? " Consider the page type and additional context provided." : ""}${langInst}`;
 
   switch (checkId) {
-    case "title-keyword":
+    case "title-keyword": {
+      const siteName = siteNameSuffix(context);
       return completeWithRetry(apiKey, copyableSystem,
-        `Create a perfect SEO title for the keyphrase "${keyword}".
+        `Write an SEO title for the keyphrase "${keyword}"${pageTypeStr}.
 Current title: ${context}${advCtx}
 Requirements:
 - 60 characters or fewer
 - Naturally incorporate the keyphrase "${keyword}"
-- Make it compelling and click-worthy${pageTypeStr}
+- Keep what the current title says the page is about and who it is for
+${
+  siteName
+    ? `- End with "${siteName.trim()}" exactly as the current title does; it counts toward the length`
+    : "- Do not add a slogan or other text after a separator such as | or -"
+}
 Return ONLY the title text.`);
+    }
 
     case "meta-description-keyword":
       return completeWithRetry(apiKey, copyableSystem,
-        `Create a perfect meta description for the keyphrase "${keyword}".
+        `Write a meta description for the keyphrase "${keyword}"${pageTypeStr}.
 Current description: ${context}${advCtx}
 Requirements:
 - 120-155 characters
 - Naturally incorporate the keyphrase "${keyword}"
-- Make it compelling with a call to action${pageTypeStr}
+- Keep the specific details the current description gives
+- A plain next step at the end is fine, without urgency or a promise
 Return ONLY the description text.`);
 
     case "keyword-url":
@@ -155,23 +185,21 @@ Return ONLY the page slug with no slashes, protocol, or domain.`);
 
     case "h1-keyword":
       return completeWithRetry(apiKey, copyableSystem,
-        `Create a perfect H1 heading for the keyphrase "${keyword}".
+        `Write an H1 heading for the keyphrase "${keyword}"${pageTypeStr}.
 Current H1: ${context}${advCtx}
 Requirements:
 - Must contain the exact keyphrase "${keyword}"
-- Keep it engaging and readable
-- Make it compelling${pageTypeStr}
+- Keep it clear and readable
 Return ONLY the H1 heading text.`);
 
     case "keyword-intro":
       return completeWithRetry(apiKey, copyableSystem,
-        `Rewrite this introduction to naturally include the keyphrase "${keyword}".
+        `Rewrite this introduction${pageTypeStr} to naturally include the keyphrase "${keyword}".
 Current introduction: ${context}${advCtx}
 Requirements:
 - Maintain the original message and tone
 - Naturally incorporate the keyphrase "${keyword}"
 - 2-3 sentences maximum
-- Make it engaging${pageTypeStr}
 Return ONLY the rewritten introduction.`);
 
     default:
@@ -197,15 +225,16 @@ export async function generateH2SuggestionDirect(
 
   return completeWithRetry(
     apiKey,
-    `You are an SEO expert providing ready-to-use content.
+    `You are an SEO editor providing ready-to-use content.
+${NO_UNSUPPORTED_CLAIMS_RULE}
 Return ONLY the final H2 heading text with no explanation, quotes, or formatting.${langInst}`,
-    `Create a perfect H2 heading for the keyphrase "${keyword}".
+    `Write an H2 heading for the keyphrase "${keyword}"${pageTypeStr}.
 Current H2: "${h2Text}"${advCtx}
 CRITICAL: The H2 heading must contain the exact word "${keyword}" literally in the text.
 Requirements:
 - Include the exact keyphrase "${keyword}" (not synonyms)
-- Keep it engaging and readable (40-60 characters ideal)
-- Make it compelling and relevant${pageTypeStr}
+- Keep it clear and readable (40-60 characters ideal)
+- Keep the topic of the current H2
 - Use title case capitalization
 Return ONLY the H2 heading text.`,
   );
