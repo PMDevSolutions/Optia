@@ -47,7 +47,6 @@ interface PageParts {
   images: ImageSpec[];
   internalLinks: number;
   externalLinks: number;
-  cookieBanner: boolean;
 }
 
 const FILLER = [
@@ -100,7 +99,6 @@ const WELL_BUILT: PageParts = {
   ],
   internalLinks: 4,
   externalLinks: 1,
-  cookieBanner: true,
 };
 
 function escape(text: string): string {
@@ -149,14 +147,10 @@ function buildPage(overrides: Partial<PageParts>): FixturePage {
   <ul>${Array.from({ length: p.externalLinks }, (_, i) => `<li><a href="https://example.org/source-${i}">Source ${i}</a></li>`).join("")}</ul>
 </main>
 <footer><p>Sign up for monthly notes on Baltimore SEO, Baltimore SEO tools and Baltimore SEO news.</p></footer>
-${
-  p.cookieBanner
-    ? `<div class="cookie-banner" role="dialog" aria-label="Cookie consent">
+<div class="cookie-banner" role="dialog" aria-label="Cookie consent">
   <h2>I value your privacy</h2>
   <p>This site uses cookies to see how visitors use it. Accept or decline them at any time.</p>
-</div>`
-    : ""
-}`;
+</div>`;
   const resources: FakeResourceEntry[] = p.images
     .filter((i) => i.bytes !== null)
     .map((i) => ({ name: new URL(i.src, p.url).href, encodedBodySize: i.bytes as number }));
@@ -219,12 +213,10 @@ const SCENARIOS: Record<string, Scenarios> = {
   },
   "h1-present": { pass: {}, fail: { h1: [] }, failsWith: "fail" },
   "h1-keyword": { pass: {}, fail: { h1: ["Search Help for Small Businesses"] }, failsWith: "fail" },
-  // Headings are still read from the whole page, so the banner's own H2
-  // would hide the skipped level; this scenario leaves the banner out.
+  // The cookie banner's own H2 must not hide the skipped level (#104).
   "heading-hierarchy": {
     pass: {},
     fail: {
-      cookieBanner: false,
       sections: WELL_BUILT.sections.map((s) => ({ ...s, h2: undefined, h3: "Skipped a level" })),
     },
     failsWith: "warning",

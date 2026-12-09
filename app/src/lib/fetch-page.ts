@@ -33,11 +33,6 @@ export async function fetchAndAnalyzePage(url: string): Promise<PageSEOData> {
     return el?.content ?? "";
   };
 
-  const getHeadings = (tag: string): string[] =>
-    Array.from(doc.querySelectorAll(tag)).map(
-      (el) => el.textContent?.trim() ?? "",
-    );
-
   const images: ImageData[] = Array.from(
     doc.querySelectorAll<HTMLImageElement>("img"),
   ).map((img) => {
@@ -72,12 +67,18 @@ export async function fetchAndAnalyzePage(url: string): Promise<PageSEOData> {
     }
   }
 
+  // Headings, main-content paragraphs, the introduction and the word count
+  // follow the extension's own rules (no nav, header, footer, sidebar or cookie
+  // banner text), so the harness scores the same text the extension does.
+  const { h1, h2, h3, h4, h5, h6, paragraphs, introduction, wordCount } =
+    extractPageDataInline(doc);
+
+  // The JS-rendering heuristic looks at all of the fetched HTML.
   const bodyText = doc.body?.textContent ?? "";
-  const wordCount = bodyText.split(/\s+/).filter(Boolean).length;
+  const bodyWords = bodyText.split(/\s+/).filter(Boolean).length;
 
   // --- JS-rendered site detection (multi-signal heuristic) ---
-  const h1s = getHeadings("h1");
-  const jsRenderingDetected = detectJavaScriptRendering(doc, wordCount, h1s.length);
+  const jsRenderingDetected = detectJavaScriptRendering(doc, bodyWords, h1.length);
 
   if (jsRenderingDetected) {
     warnings.push(
@@ -85,16 +86,16 @@ export async function fetchAndAnalyzePage(url: string): Promise<PageSEOData> {
     );
     console.warn(
       `[fetch-page] JS-rendered site detected for ${url}: ` +
-        `title="${doc.title}", h1 count=${h1s.length}, ` +
-        `word count=${wordCount}, script tags=${doc.querySelectorAll("script[src]").length}`,
+        `title="${doc.title}", h1 count=${h1.length}, ` +
+        `word count=${bodyWords}, script tags=${doc.querySelectorAll("script[src]").length}`,
     );
-  } else if (h1s.length === 0 && wordCount < 20) {
+  } else if (h1.length === 0 && bodyWords < 20) {
     warnings.push(
       "Very little body content was found in the fetched HTML. The page may use JavaScript rendering, or the server may have returned an incomplete response.",
     );
     console.warn(
       `[fetch-page] Sparse body content for ${url}: ` +
-        `h1 count=${h1s.length}, word count=${wordCount}`,
+        `h1 count=${h1.length}, word count=${bodyWords}`,
     );
   }
 
@@ -116,12 +117,6 @@ export async function fetchAndAnalyzePage(url: string): Promise<PageSEOData> {
 
   const canonical =
     doc.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.getAttribute("href") ?? "";
-
-  // Main-content paragraphs and the introduction follow the extension's own
-  // rules (no nav, header, footer, sidebar or cookie banner text; the
-  // introduction is the first paragraph after the H1), so the harness scores
-  // the same text the extension does.
-  const { paragraphs, introduction } = extractPageDataInline(doc);
 
   const jsResources = Array.from(doc.querySelectorAll<HTMLScriptElement>("script[src]"))
     .map((el) => el.getAttribute("src") ?? "")
@@ -157,12 +152,12 @@ export async function fetchAndAnalyzePage(url: string): Promise<PageSEOData> {
     metaDescription: getMetaContent("description"),
     metaKeywords: getMetaContent("keywords"),
     canonical,
-    h1: h1s,
-    h2: getHeadings("h2"),
-    h3: getHeadings("h3"),
-    h4: getHeadings("h4"),
-    h5: getHeadings("h5"),
-    h6: getHeadings("h6"),
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6,
     images,
     ogTags,
     twitterTags,

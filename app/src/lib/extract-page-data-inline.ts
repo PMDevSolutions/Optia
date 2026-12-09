@@ -11,7 +11,7 @@ import type { PageSEOData } from "@/types/seo";
  * Used by the service worker (EXTRACT_PAGE_DATA handler), the side panel
  * (directExecuteScript fallback) and the content script (EXTRACT_SEO_DATA,
  * via content/analyzer.ts). The dev harness (lib/fetch-page.ts) passes its
- * parsed document to reuse the paragraph and introduction rules.
+ * parsed document to reuse the main-content rules.
  *
  * Called with no arguments it reads the live `document`.
  */
@@ -22,11 +22,6 @@ export function extractPageDataInline(doc: Document = document): PageSEOData {
       doc.querySelector<HTMLMetaElement>(`meta[property="${name}"]`);
     return el?.content ?? "";
   };
-
-  const getHeadings = (tag: string): string[] =>
-    Array.from(doc.querySelectorAll(tag)).map(
-      (el) => el.textContent?.trim() ?? "",
-    );
 
   const imageEls = Array.from(doc.querySelectorAll<HTMLImageElement>("img"));
   const images = imageEls.map((img) => ({
@@ -47,21 +42,6 @@ export function extractPageDataInline(doc: Document = document): PageSEOData {
       new URL(link.href).hostname === host ? internal++ : external++;
     } catch {
       internal++;
-    }
-  }
-
-  // innerText (rendered text) in a browser; documents without layout fall
-  // back to textContent minus scripts and styles.
-  let bodyText = "";
-  if (doc.body) {
-    if (typeof doc.body.innerText === "string") {
-      bodyText = doc.body.innerText;
-    } else {
-      const clone = doc.body.cloneNode(true) as HTMLElement;
-      clone
-        .querySelectorAll("script, style, noscript, template")
-        .forEach((el) => el.remove());
-      bodyText = clone.textContent ?? "";
     }
   }
 
@@ -97,19 +77,22 @@ export function extractPageDataInline(doc: Document = document): PageSEOData {
   const CONSENT =
     /cookie|consent|gdpr|onetrust|cookiebot|cookieyes|cmplz|usercentrics|iubenda|termly/i;
 
-  const isPageChrome = (p: Element): boolean => {
+  const isChromeElement = (el: Element): boolean => {
+    // A container that holds the page's H1 is content, whatever it is called.
+    if (h1El && el.contains(h1El)) return false;
+    if (el.matches(CHROME) || el.matches(LANDMARK_ROLE)) return true;
+    if (el.matches(LANDMARK) && !el.parentElement?.closest(SECTIONING)) return true;
+    const hint = `${el.id} ${el.getAttribute("class") ?? ""} ${el.getAttribute("aria-label") ?? ""}`;
+    return CONSENT.test(hint);
+  };
+
+  const isPageChrome = (start: Element): boolean => {
     for (
-      let el: Element | null = p;
+      let el: Element | null = start;
       el && el !== doc.body && el !== doc.documentElement;
       el = el.parentElement
     ) {
-      // The container that holds the page's H1 is content, whatever it is
-      // called; so is everything above it.
-      if (h1El && el.contains(h1El)) return false;
-      if (el.matches(CHROME) || el.matches(LANDMARK_ROLE)) return true;
-      if (el.matches(LANDMARK) && !el.parentElement?.closest(SECTIONING)) return true;
-      const hint = `${el.id} ${el.getAttribute("class") ?? ""} ${el.getAttribute("aria-label") ?? ""}`;
-      if (CONSENT.test(hint)) return true;
+      if (isChromeElement(el)) return true;
     }
     return false;
   };
@@ -149,10 +132,42 @@ export function extractPageDataInline(doc: Document = document): PageSEOData {
       ? (h1El.closest("article") ?? h1El.closest(MAIN))
       : (doc.querySelector(MAIN) ?? doc.querySelector("article"))) ?? doc.body;
 
-  let contentParagraphs = collectParagraphs(contentRoot);
-  if (contentParagraphs.length === 0 && contentRoot !== doc.body) {
-    contentParagraphs = collectParagraphs(doc.body);
-  }
+  const rootParagraphs = collectParagraphs(contentRoot);
+  const contentParagraphs =
+    rootParagraphs.length > 0 || contentRoot === doc.body
+      ? rootParagraphs
+      : collectParagraphs(doc.body);
+
+  // --- Subheadings and word count (#104) ------------------------------------
+  // The same scope as the paragraphs. An article or main with no subheadings
+  // of its own may be just a hero, so then the whole body counts, still
+  // without its chrome. H1s are read from the whole page: a second one is a
+  // problem wherever it sits.
+  const collectHeadings = (root: Element | null, tags: string): Element[] =>
+    root ? Array.from(root.querySelectorAll(tags)).filter((el) => !isPageChrome(el)) : [];
+  const outlineRoot =
+    rootParagraphs.length > 0 && collectHeadings(contentRoot, "h2, h3, h4, h5, h6").length > 0
+      ? contentRoot
+      : doc.body;
+  const headingTexts = (els: Element[]): string[] => els.map((el) => el.textContent?.trim() ?? "");
+  const getSubheadings = (tag: string): string[] =>
+    headingTexts(collectHeadings(outlineRoot, tag));
+
+  // Words are counted the way lib/keyphrase.ts counts them for density, so this
+  // total is never below the paragraph words that check reports.
+  const NOT_TEXT = "script, style, svg, select, datalist, textarea, iframe, object";
+  const countTextWords = (node: Node): number => {
+    let words = 0;
+    node.childNodes.forEach((child) => {
+      if (child.nodeType === 3) {
+        words += (child.nodeValue?.match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu) ?? []).length;
+      } else if (child.nodeType === 1) {
+        const el = child as Element;
+        if (!el.matches(NOT_TEXT) && !isChromeElement(el)) words += countTextWords(el);
+      }
+    });
+    return words;
+  };
 
   const follows = (a: Node, b: Node): boolean =>
     (a.compareDocumentPosition(b) & 4) !== 0; // Node.DOCUMENT_POSITION_FOLLOWING
@@ -278,16 +293,16 @@ export function extractPageDataInline(doc: Document = document): PageSEOData {
     canonical:
       doc.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href ??
       "",
-    h1: getHeadings("h1"),
-    h2: getHeadings("h2"),
-    h3: getHeadings("h3"),
-    h4: getHeadings("h4"),
-    h5: getHeadings("h5"),
-    h6: getHeadings("h6"),
+    h1: headingTexts(Array.from(doc.querySelectorAll("h1"))),
+    h2: getSubheadings("h2"),
+    h3: getSubheadings("h3"),
+    h4: getSubheadings("h4"),
+    h5: getSubheadings("h5"),
+    h6: getSubheadings("h6"),
     images,
     ogTags,
     twitterTags,
-    wordCount: bodyText.split(/\s+/).filter(Boolean).length,
+    wordCount: outlineRoot ? countTextWords(outlineRoot) : 0,
     internalLinks: internal,
     externalLinks: external,
     lang: doc.documentElement.lang ?? "",

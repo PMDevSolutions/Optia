@@ -5,8 +5,8 @@
  * the real analyzer and default settings.
  *
  * This covers what the jsdom tests cannot: image sizes the browser itself
- * reports through Resource Timing (#100), cross-origin images with and
- * without Timing-Allow-Origin, and the real innerText word count.
+ * reports through Resource Timing (#100), and cross-origin images with and
+ * without Timing-Allow-Origin.
  */
 import { createServer, type Server, type IncomingMessage, type ServerResponse } from "http";
 import { readFileSync } from "fs";
@@ -163,6 +163,7 @@ test.describe("Page extraction in a real browser", () => {
       "You searched for Baltimore SEO. You probably found a long list of agencies that all promise the top spot on Google.",
     );
     expect(data.paragraphs).toHaveLength(10);
+    expect(data.h2).not.toContain("I value your privacy");
     expect(data.imageFileSizes.map((img) => img.sizeBytes)).toEqual([SMALL, SMALL, SMALL]);
     expect(resolvePageType(undefined, data.url)).toBe("page");
 
@@ -172,7 +173,7 @@ test.describe("Page extraction in a real browser", () => {
     expect(check(checks, "h2-keyword").status).toBe("pass");
     const density = check(checks, "keyword-density");
     expect(density.status).toBe("pass");
-    expect(density.details).toBe("2 occurrences in 188 content words: 1.06%.");
+    expect(density.details).toBe("2 occurrences in 188 paragraph words: 1.06%.");
     const images = check(checks, "image-file-size");
     expect(images.status).toBe("pass");
     expect(images.details).toBe("All images are under 500KB. Sizes were read for 3 of 3 images.");
@@ -211,7 +212,7 @@ test.describe("Page extraction in a real browser", () => {
     expect(data.introduction).toMatch(/^Choosing running shoes for a first race/);
     expect(data.paragraphs).toHaveLength(3);
     const checks = runSEOChecks(data, { keyword: "running shoes" });
-    expect(check(checks, "keyword-density").details).toBe("1 occurrence in 72 content words: 1.39%.");
+    expect(check(checks, "keyword-density").details).toBe("1 occurrence in 72 paragraph words: 1.39%.");
     expect(check(checks, "keyword-url").status).toBe("pass");
     expect(check(checks, "image-file-size").status).toBe("pass");
   });

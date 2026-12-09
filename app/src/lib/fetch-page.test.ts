@@ -242,6 +242,20 @@ describe("fetchAndAnalyzePage", () => {
       expect(result.wordCount).toBeGreaterThan(10);
     });
 
+    it("reports the headings and word count the extension would (#104)", async () => {
+      mockFetch.mockResolvedValueOnce(
+        createMockResponse(`<!DOCTYPE html><html><body>
+          <main><h1>Guide</h1><p>Five words are right here.</p><h2>Details</h2></main>
+          <div id="cookie-banner"><h2>We use cookies</h2><p>Please accept all of them.</p></div>
+        </body></html>`),
+      );
+
+      const result = await fetchAndAnalyzePage("https://example.com/guide");
+
+      expect(result.h2).toEqual(["Details"]);
+      expect(result.wordCount).toBe(7);
+    });
+
     it("extracts paragraphs", async () => {
       mockFetch.mockResolvedValueOnce(createMockResponse(sampleHtml));
 
