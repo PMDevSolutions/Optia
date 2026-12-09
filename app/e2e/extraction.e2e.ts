@@ -116,7 +116,7 @@ test.afterAll(async () => {
   ]);
 });
 
-/** Opens the page in a tab, then asks the service worker to extract it, as the side panel does. */
+/** Opens the page in a tab, then asks the service worker to extract it. */
 async function extractViaExtension(
   context: { newPage(): Promise<Page> },
   worker: Worker,
@@ -242,5 +242,43 @@ test.describe("Page extraction in a real browser", () => {
     expect(images.status).toBe("warning");
     expect(images.details).toContain("Sizes were read for 0 of 2 images.");
     expect(images.details).not.toMatch(/dev mode/i);
+  });
+
+  test("the panel reads the page itself, so a stale service worker cannot feed it old data (#106)", async ({
+    extensionContext,
+    extensionServiceWorker,
+    optionsPage,
+    sidePanelPage,
+  }) => {
+    const path = "/services/seo-baltimore";
+    const real = await extractViaExtension(extensionContext, extensionServiceWorker, optionsPage, path);
+    // Stands in for a worker one version behind: it answers first, with the
+    // label above the H1 as the introduction, as 1.2.0 did.
+    await extensionServiceWorker.evaluate(async (stale) => {
+      chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+        if (message.type === "EXTRACT_PAGE_DATA") sendResponse({ data: stale });
+      });
+      await chrome.storage.local.set({ onboarding_dismissed: true });
+    }, { ...real, introduction: "SEO Services" });
+
+    await sidePanelPage.reload();
+    await sidePanelPage.getByLabel(/main keyword/i).fill("Baltimore SEO");
+    // The panel analyzes the active tab. Opened as a page it would be that tab
+    // itself, so put the fixture in front and click the button from script.
+    const fixtureTab = extensionContext.pages().find((page) => page.url() === `${origin}${path}`)!;
+    await fixtureTab.bringToFront();
+    await sidePanelPage
+      .getByRole("button", { name: /optimize my seo/i })
+      .evaluate((button: HTMLButtonElement) => button.click());
+
+    const savedIntroduction = () =>
+      extensionServiceWorker.evaluate(async () => {
+        const saved = Object.entries(await chrome.storage.session.get(null)).find(([key]) =>
+          key.startsWith("tab_analysis_"),
+        );
+        return (saved?.[1] as { analysis: { pageData: { introduction: string } } } | undefined)?.analysis
+          .pageData.introduction;
+      });
+    await expect.poll(savedIntroduction).toBe(real.introduction);
   });
 });
