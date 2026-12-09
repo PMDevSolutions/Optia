@@ -94,7 +94,7 @@ describe("extractPageDataInline on fixture pages", () => {
       const percent = Number(/: ([\d.]+)%/.exec(density.details ?? "")?.[1]);
       expect(percent).toBeGreaterThanOrEqual(0.5);
       expect(percent).toBeLessThanOrEqual(3);
-      expect(density.details).toBe("2 occurrences in 188 content words: 1.06%.");
+      expect(density.details).toBe("2 occurrences in 188 paragraph words: 1.06%.");
 
       const images = check(checks, "image-file-size");
       expect(images.status).toBe("pass");
@@ -280,6 +280,80 @@ describe("introduction and main content rules", () => {
     const data = extract(page(`<main><p>A paragraph before the heading only.</p><h1>Title</h1></main>`));
     expect(data.introduction).toBe("");
     expect(data.paragraphs).toEqual(["A paragraph before the heading only."]);
+  });
+});
+
+describe("headings and word count (#104)", () => {
+  it("leaves the cookie banner's H2 out of the service page's headings", () => {
+    const data = extract({
+      url: "https://pmds.info/services/seo-baltimore",
+      html: readPageFixture("service-seo-baltimore.html"),
+    });
+    expect(data.h2).toEqual([
+      "What Local SEO Means for a Business Like Yours",
+      "What Baltimore SEO Costs",
+      "Frequently Asked Questions",
+      "Start Here",
+    ]);
+    const hierarchy = check(runSEOChecks(data, { keyword: "Baltimore SEO" }), "heading-hierarchy");
+    expect(hierarchy.details).toContain("H2: 4");
+  });
+
+  it("counts paragraphs, headings, lists and tables, not page chrome, scripts or form options", () => {
+    const data = extract(
+      page(`
+        <nav><h2>Menu</h2><ul><li>Skipped link</li></ul></nav>
+        <main>
+          <h1>One two</h1>
+          <p>Three four five six seven eight nine ten.</p>
+          <h2>Eleven</h2>
+          <ul><li>twelve</li><li>thirteen</li></ul>
+          <table><tbody><tr><td>fourteen</td></tr></tbody></table>
+          <select><option>Skipped option</option></select>
+          <svg><title>Skipped icon</title></svg>
+          <script>skipped();</script><style>.skipped { color: red; }</style>
+        </main>
+        <footer><h3>Skipped footer</h3></footer>
+        <div class="cookie-banner"><h2>I value your privacy</h2><p>Skipped banner text.</p></div>`),
+    );
+    expect(data.wordCount).toBe(14);
+    expect(data.h2).toEqual(["Eleven"]);
+    expect(data.h3).toEqual([]);
+  });
+
+  it("never reports fewer words than the paragraphs the density check counts", () => {
+    const data = extract(
+      page(`<main><h1>Guide</h1><h2>Part</h2><p>A well-made, small-business site isn't a one-page job.</p></main>`),
+    );
+    const { words } = measureKeyphraseDensity(data.paragraphs, "guide");
+    expect(data.wordCount).toBe(words + 2);
+  });
+
+  it("leaves related posts and comments out when the article has its own headings", () => {
+    const data = extract(
+      page(`<main>
+        <article><h1>Post</h1><p>The post itself says this much.</p><h2>Details</h2></article>
+        <section><h2>Related posts</h2><p>Another post you might like to read.</p></section>
+      </main>`),
+    );
+    expect(data.h2).toEqual(["Details"]);
+    expect(data.wordCount).toBe(8);
+  });
+
+  it("reads the whole page when the H1's article is only a hero", () => {
+    const data = extract(
+      page(`<main>
+        <article><h1>Acme</h1><p>We fix bikes in Baltimore.</p></article>
+        <section><h2>Prices</h2><p>A basic tune-up costs less than you think.</p></section>
+      </main>`),
+    );
+    expect(data.h2).toEqual(["Prices"]);
+    expect(data.wordCount).toBe(16);
+  });
+
+  it("still counts every H1 on the page", () => {
+    const data = extract(page(`<main><h1>First</h1></main><footer><h1>Second</h1></footer>`));
+    expect(data.h1).toEqual(["First", "Second"]);
   });
 });
 

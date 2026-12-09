@@ -168,7 +168,7 @@ const PAGES = [
     slug: "content-length",
     title: "Content length",
     checks: ["Page has sufficient content"],
-    what: "Optia counts the words on the page and flags pages below the threshold for their page type: 300 words for a homepage, 600 for any other page. If you have not chosen a page type, the site root counts as the homepage and every other URL as a content page.",
+    what: "Optia counts the words in your main content (paragraphs, headings, lists and tables, not navigation, the site header and footer, sidebars or cookie banners) and flags pages below the threshold for their page type: 300 words for a homepage, 600 for any other page. If you have not chosen a page type, the site root counts as the homepage and every other URL as a content page.",
     why: "Thin pages struggle to demonstrate expertise or answer a query fully, and are more likely to be treated as low-value. Substantial content earns more internal-link opportunities, more long-tail matches, and more time on page.",
     fixes: [
       "Cover the topic completely: answer the obvious follow-up questions on the same page.",

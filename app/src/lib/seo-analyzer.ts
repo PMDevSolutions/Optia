@@ -283,7 +283,7 @@ export function runSEOChecks(
     status: data.wordCount >= minWords ? "pass" : "fail",
     priority: "high",
     category: "content",
-    details: `Page has ${data.wordCount} words.`,
+    details: `Main content has ${plural(data.wordCount, "word", "words")}.`,
   });
 
   // Keyphrase density, Yoast's method: one occurrence per sentence that holds
@@ -293,7 +293,7 @@ export function runSEOChecks(
   const { occurrences, words: contentWords } = densityResult;
   const densityTooLow = isDensityTooLow(densityResult);
   const densityTooHigh = isDensityTooHigh(densityResult);
-  const densitySummary = `${plural(occurrences, "occurrence", "occurrences")} in ${plural(contentWords, "content word", "content words")}: ${densityResult.density.toFixed(2)}%.`;
+  const densitySummary = `${plural(occurrences, "occurrence", "occurrences")} in ${plural(contentWords, "paragraph word", "paragraph words")}: ${densityResult.density.toFixed(2)}%.`;
 
   checks.push({
     id: "keyword-density",

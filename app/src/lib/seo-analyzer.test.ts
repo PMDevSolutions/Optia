@@ -366,6 +366,11 @@ describe("runSEOChecks", () => {
       expect(findCheck(checks, "word-count").status).toBe("pass");
     });
 
+    it("says the count covers the main content (#104)", () => {
+      const checks = runSEOChecks(makePageData({ wordCount: 742 }), { keyword: "seo" });
+      expect(checks.find((c) => c.id === "word-count")!.details).toBe("Main content has 742 words.");
+    });
+
     it("word-count: uses 300 threshold for homepage", () => {
       const checks = runSEOChecks(makePageData({ wordCount: 350 }), {
         keyword: "keywords",
@@ -415,7 +420,7 @@ describe("runSEOChecks", () => {
         expect(density([filler(1)]).title).toBe("Keyphrase density is in range (0.5%-3%)");
       });
 
-      it("passes inside the range and shows occurrences, content words and the percentage", () => {
+      it("passes inside the range and shows occurrences, paragraph words and the percentage", () => {
         // 2 matching sentences of 9 words + 9 filler sentences of 18 words = 180 words, 2 hits = 1.11%
         const check = density([
           "Our Baltimore SEO work starts with your Google profile.",
@@ -423,7 +428,7 @@ describe("runSEOChecks", () => {
           filler(9),
         ]);
         expect(check.status).toBe("pass");
-        expect(check.details).toBe("2 occurrences in 180 content words: 1.11%.");
+        expect(check.details).toBe("2 occurrences in 180 paragraph words: 1.11%.");
       });
 
       it("counts the keyphrase words in any order within one sentence", () => {
@@ -446,25 +451,25 @@ describe("runSEOChecks", () => {
         expect(density(["Our Baltimore SEO team.", filler(5)], "SEO in Baltimore").details).toMatch(/^1 occurrence/);
         // "in the" is all function words, so both words stay.
         expect(density(["Stay in the loop.", "Nothing else here matters much."], "in the").details).toMatch(
-          /^1 occurrence in 9 content words/,
+          /^1 occurrence in 9 paragraph words/,
         );
       });
 
-      it("divides by the content words, not the whole page word count", () => {
+      it("divides by the paragraph words, not the whole page word count", () => {
         // wordCount (whole body) is huge; density must ignore it.
         const check = density(["You searched for Baltimore SEO today.", filler(9)], "Baltimore SEO", { wordCount: 5000 });
-        expect(check.details).toContain("in 168 content words");
+        expect(check.details).toContain("in 168 paragraph words");
         expect(check.status).toBe("pass");
       });
 
       it("passes at exactly 0.5% and exactly 3%", () => {
         // 1 hit in 200 words = 0.5%
         const twoHundred = ["Baltimore SEO.", filler(11)];
-        expect(density(twoHundred).details).toBe("1 occurrence in 200 content words: 0.50%.");
+        expect(density(twoHundred).details).toBe("1 occurrence in 200 paragraph words: 0.50%.");
         expect(density(twoHundred).status).toBe("pass");
         // 3 hits in 100 words = 3%
         const hundred = ["Baltimore SEO.", "Baltimore SEO.", "Baltimore SEO.", filler(5), "One two three four."];
-        expect(density(hundred).details).toBe("3 occurrences in 100 content words: 3.00%.");
+        expect(density(hundred).details).toBe("3 occurrences in 100 paragraph words: 3.00%.");
         expect(density(hundred).status).toBe("pass");
       });
 

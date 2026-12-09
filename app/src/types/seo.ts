@@ -4,6 +4,7 @@ export interface PageSEOData {
   metaDescription: string;
   metaKeywords: string;
   canonical: string;
+  /** Every H1 on the page. H2 to H6 come from the main content only (#104). */
   h1: string[];
   h2: string[];
   h3: string[];
@@ -13,6 +14,7 @@ export interface PageSEOData {
   images: ImageData[];
   ogTags: Record<string, string>;
   twitterTags: Record<string, string>;
+  /** Words in the main content: paragraphs, headings, lists and tables (#104). */
   wordCount: number;
   internalLinks: number;
   externalLinks: number;
