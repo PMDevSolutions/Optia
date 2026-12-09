@@ -26,21 +26,21 @@ English (Pro adds multi-language AI output; the listing itself is English)
 
 Optia analyzes any web page for SEO issues and gives you a clear score with actionable recommendations — powered by AI.
 
-Enter your target keyword, click "Optimize my SEO," and instantly see what's working and what needs improvement across your titles, meta descriptions, headings, images, links, structured data, and more. Each check is labeled by priority (High, Medium) so you know exactly where to focus first.
+Enter your target keyword, click "Optimize my SEO," and instantly see what's working and what needs improvement across your titles, meta descriptions, headings, images, links, structured data, and more. Each check is labeled by priority (High, Medium or Low) so you know exactly where to focus first.
 
 **FEATURES**
 
 — Instant SEO scoring: A visual score from 0–100 with a clear breakdown of passed checks vs. items to improve. Unlimited, on every page.
 
-— Keyword optimization tracking: See how your target keyword is used across your title, meta description, headings, URL, image alt text, and body content.
+— Keyword optimization tracking: See where your target keyword appears in your title, meta description, URL, H1, H2s and introduction, and how often it appears in your main content.
 
 — AI-powered recommendations: One-click suggested titles, meta descriptions, H2 headings, and image alt text tailored to your page content and keyword — served by Claude (Anthropic). Free users get 25 AI recommendations every month, no account or API key required.
 
-— Priority-labeled checks: Every issue is tagged High or Medium priority so you fix the right things first.
+— Priority-labeled checks: Every issue is tagged High, Medium or Low priority so you fix the right things first.
 
 — One-click copy: Copy any AI suggestion straight to your clipboard.
 
-— Detailed check categories: Meta Tags, Headings, Images, Links, Content Quality, Structured Data (JSON-LD), Open Graph, and Twitter Cards.
+— Detailed check categories: Meta Tags, Headings, Images, Links, Content Quality, Structured Data (JSON-LD) and Open Graph.
 
 — Works on any website: Analyze any live page in your browser — not limited to any specific platform.
 
