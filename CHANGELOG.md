@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.2.2](https://github.com/PMDevSolutions/Optia/compare/v1.2.1...v1.2.2) (2026-12-09)
+
+
+### Fixed
+
+* **ai:** ask for accurate suggestions and show how long each one is ([#120](https://github.com/PMDevSolutions/Optia/issues/120)) ([a574d42](https://github.com/PMDevSolutions/Optia/commit/a574d42f03d253dda8d1ef6510a2d4d98e792781))
+* **analyzer:** pass any title of 60 characters or fewer in the title length check ([#115](https://github.com/PMDevSolutions/Optia/issues/115)) ([f587d40](https://github.com/PMDevSolutions/Optia/commit/f587d40e12f390b4a8bfdc43e3b0778fff3c3c78))
+* **analyzer:** read subheadings and the word count from the main content ([#117](https://github.com/PMDevSolutions/Optia/issues/117)) ([c593220](https://github.com/PMDevSolutions/Optia/commit/c5932205512e9321fa0ac91120691439f0c2a00c))
+* **copy:** describe only the checks Optia runs, in the listing, the site and the welcome screen ([#123](https://github.com/PMDevSolutions/Optia/issues/123)) ([2b307d7](https://github.com/PMDevSolutions/Optia/commit/2b307d7c780128e56d55c3a95d7092f7045721c6))
+* **panel:** read the page from the panel, so a stale service worker cannot supply old data ([#119](https://github.com/PMDevSolutions/Optia/issues/119)) ([1a8200d](https://github.com/PMDevSolutions/Optia/commit/1a8200d60e82769d2ffa192c6874375148fd967c))
+* **panel:** say one H2 with the keyword is enough, and suggest one heading ([#118](https://github.com/PMDevSolutions/Optia/issues/118)) ([091ec6a](https://github.com/PMDevSolutions/Optia/commit/091ec6af7c280b0394fdb32e14338fd2ec621eb4))
+* **privacy:** stop calling the usage count anonymous, and say what Pro sends after each analysis ([#122](https://github.com/PMDevSolutions/Optia/issues/122)) ([69c67c8](https://github.com/PMDevSolutions/Optia/commit/69c67c8042f0c08b642886a85faa289be2dfc489))
+
 ## [1.2.1](https://github.com/PMDevSolutions/Optia/compare/v1.2.0...v1.2.1) (2026-12-01)
 
 
