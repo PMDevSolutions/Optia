@@ -8,9 +8,9 @@ import type { PageSEOData } from "@/types/seo";
  * are erased at compile time and are fine). Keep it self-contained;
  * extract-page-data-inline.test.ts runs it from its own source text to prove it.
  *
- * Used by the service worker (EXTRACT_PAGE_DATA handler), the side panel
- * (directExecuteScript fallback) and the content script (EXTRACT_SEO_DATA,
- * via content/analyzer.ts). The dev harness (lib/fetch-page.ts) passes its
+ * Used by the side panel (sidepanel/extract-page-data.ts), the service worker
+ * (EXTRACT_PAGE_DATA, the panel's fallback) and the content script
+ * (EXTRACT_SEO_DATA, via content/analyzer.ts). The dev harness (lib/fetch-page.ts) passes its
  * parsed document to reuse the main-content rules.
  *
  * Called with no arguments it reads the live `document`.

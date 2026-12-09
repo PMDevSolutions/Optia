@@ -147,8 +147,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return true;
   }
 
-  // Extract SEO data by injecting analyzer script directly
-  // (Side panel already tried content script and it failed, so skip that step here)
+  // Extract SEO data by injecting the analyzer. The side panel does this itself
+  // and asks here only when its own injection fails (#106).
   if (message.type === "EXTRACT_PAGE_DATA") {
     const tabId = message.tabId as number;
     console.log("[Optia] EXTRACT_PAGE_DATA for tab:", tabId);

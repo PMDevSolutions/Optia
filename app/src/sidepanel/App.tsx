@@ -26,105 +26,11 @@ import { SetupPage } from "./pages/SetupPage";
 import { LoadingPage } from "./pages/LoadingPage";
 import { ScorePage } from "./pages/ScorePage";
 import { SubscoresPage } from "./pages/SubscoresPage";
-import { extractPageDataInline } from "@/lib/extract-page-data-inline";
+import { extractPageData } from "./extract-page-data";
 import type { PageSEOData } from "@/types/seo";
 
 const isDevMode =
   typeof chrome === "undefined" || chrome.tabs === undefined;
-
-/** Send a message to the service worker, handling MV3 error edge cases. */
-async function sendToServiceWorker<T>(
-  message: unknown,
-  timeout = 15000,
-  retries = 2,
-): Promise<{ data?: T; error?: string }> {
-  for (let attempt = 0; attempt <= retries; attempt++) {
-    if (attempt > 0) {
-      // Wait before retry to give service worker time to wake up
-      console.log(`[Optia] Retrying service worker message (attempt ${attempt + 1})`);
-      await new Promise((r) => setTimeout(r, 500));
-    }
-
-    const result = await new Promise<{ data?: T; error?: string }>((resolve) => {
-      const timer = setTimeout(
-        () => resolve({ error: "Service worker timed out. Please refresh the page and try again." }),
-        timeout,
-      );
-
-      try {
-        chrome.runtime.sendMessage(message, (resp) => {
-          clearTimeout(timer);
-          // Check lastError first (MV3 sets this for various failures)
-          if (chrome.runtime.lastError) {
-            resolve({ error: chrome.runtime.lastError.message });
-            return;
-          }
-          if (resp?.error) {
-            resolve({ error: resp.error });
-          } else if (resp?.data !== undefined) {
-            resolve({ data: resp.data as T });
-          } else if (resp) {
-            resolve({ data: resp as T });
-          } else {
-            resolve({ error: "No response from service worker" });
-          }
-        });
-      } catch (err) {
-        // MV3 can throw synchronously if service worker doesn't exist
-        clearTimeout(timer);
-        resolve({ error: err instanceof Error ? err.message : "Service worker unavailable" });
-      }
-    });
-
-    // If we got data, return immediately
-    if (result.data) return result;
-
-    // If this is the last attempt, return the error
-    if (attempt === retries) return result;
-
-    // Otherwise, retry if it's a connection error
-    if (!result.error?.includes("Could not establish connection")) {
-      return result; // Non-recoverable error, don't retry
-    }
-  }
-
-  return { error: "Service worker unavailable after retries" };
-}
-
-/** Direct executeScript fallback — used when service worker is unavailable. */
-async function directExecuteScript(tabId: number): Promise<PageSEOData> {
-  const results = await chrome.scripting.executeScript({
-    target: { tabId },
-    func: extractPageDataInline,
-  });
-  const data = results?.[0]?.result;
-  if (!data) throw new Error("Failed to extract page data via executeScript");
-  return data as PageSEOData;
-}
-
-/** Extract SEO data from the active tab.
- *  Uses service worker's executeScript (most reliable in dev mode). */
-async function extractPageData(tabId: number): Promise<PageSEOData> {
-  // Go directly to service worker — it uses executeScript which is most reliable
-  // (Content script check causes uncaught promise rejections in Chrome MV3)
-  const swResponse = await sendToServiceWorker<PageSEOData>(
-    { type: "EXTRACT_PAGE_DATA", tabId },
-    15000,
-  );
-
-  if (swResponse.data) return swResponse.data;
-
-  // Fallback: direct executeScript from side panel (may hang in CRXJS dev mode)
-  console.warn("[Optia] Service worker failed, trying direct executeScript:", swResponse.error);
-  try {
-    return await directExecuteScript(tabId);
-  } catch (directErr) {
-    // All methods failed — throw the most informative error
-    throw new Error(
-      `Page extraction failed. Service worker: ${swResponse.error}. Direct: ${directErr instanceof Error ? directErr.message : String(directErr)}`,
-    );
-  }
-}
 
 export default function App() {
   const { view, setView, setAnalysis, setError, settings, setSettings, loadApiKey, hideToast, toast, reset } =
