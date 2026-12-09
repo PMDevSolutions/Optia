@@ -26,7 +26,7 @@ node marketing/store-assets/render-asset.mjs marketing/store-assets/templates/sc
 2. **Frame them**: render each capture through `screenshot-frame.html` with a benefit-led headline. Suggested set:
    - Score view — "Instant SEO score for any page"
    - AI recommendation — "AI titles, metas, and alt text in one click"
-   - Subscores — "Priority-labeled checks across 8 categories"
+   - Welcome screen (screenshot 2) — "25 on-page SEO checks"
    - Options/Pro — "Free 25 AI recs a month. Pro for 1,000 — or bring your own key"
 3. **Tile**: render `promo-tile.html` as-is or with a custom `tagline`/`score`.
 4. Keep final PNGs out of git if large; upload them to the CWS Developer Dashboard and check them off in `docs/chrome-web-store-listing.md`.

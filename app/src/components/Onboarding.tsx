@@ -49,9 +49,9 @@ export function Onboarding() {
               <Search className="h-4 w-4 text-brand" />
             </div>
             <div>
-              <h3 className="text-body-semibold text-ink">18 SEO Checks</h3>
+              <h3 className="text-body-semibold text-ink">25 SEO Checks</h3>
               <p className="text-body-12 text-muted">
-                Comprehensive analysis across meta, content, links, images, and technical SEO
+                Meta tags, content, links, images and technical SEO, each labeled by priority
               </p>
             </div>
           </div>

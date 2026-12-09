@@ -51,15 +51,15 @@ The problem: most SEO tools either cost more than a small business wants to pay 
 What Optia does:
 
 - Enter your target keyword and click Optimize my SEO.
-- Get a 0 to 100 score with every check labeled High or Medium priority.
-- See how the keyword is used across the title, meta description, headings, URL, alt text, and body.
+- Get a 0 to 100 score with every check labeled High, Medium or Low priority.
+- See where the keyword appears in the title, meta description, URL, H1, H2s and introduction, and how often it appears in the main content.
 - Click once for an AI-written title, meta description, H2, or alt text, powered by Claude.
 
 What is free: all of the analysis, on every page, unlimited. Plus 25 AI suggestions a month with no account and no API key.
 
 What Pro costs: $5 a month or $50 a year. It raises AI to 1,000 a month, adds page-type-aware analysis, multi-language output, and schema suggestions, and lets you bring your own Anthropic key for unlimited use.
 
-Privacy: the analysis runs locally in your browser. An AI request sends only the snippet being improved, like the current title and your keyword. No tracking, no analytics, no ads.
+Privacy: the analysis runs locally in your browser. An AI request sends your keyword and the snippet being improved, like the current title, with a random install ID. No ad trackers, no analytics services, no ads.
 
 I'm a one-person shop, so I read every comment. The most useful thing you can tell me is which check you wish it ran that it does not. Thanks for looking.
 
