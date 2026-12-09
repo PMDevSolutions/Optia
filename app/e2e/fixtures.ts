@@ -24,6 +24,7 @@ import { resolve } from "path";
 
 const EXTENSION_DIR = resolve(process.env.EXTENSION_PATH || "./dist");
 const HEADLESS = process.env.OPTIA_E2E_HEADLESS === "1";
+const LIVE_BACKEND = "https://api.optia-api.com";
 
 interface ExtensionFixtures {
   extensionContext: BrowserContext;
@@ -54,6 +55,10 @@ export const test = base.extend<ExtensionFixtures>({
         "--disable-default-apps",
       ],
     });
+    // The build talks to the live backend, and a real analysis reports a usage
+    // count there. Tests that need the backend mock it with their own routes,
+    // which take precedence over this one.
+    await context.route(`${LIVE_BACKEND}/**`, (route) => route.abort());
     await use(context);
     await context.close();
   },

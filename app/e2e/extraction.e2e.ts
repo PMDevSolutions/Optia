@@ -267,6 +267,9 @@ test.describe("Page extraction in a real browser", () => {
     // itself, so put the fixture in front and click the button from script.
     const fixtureTab = extensionContext.pages().find((page) => page.url() === `${origin}${path}`)!;
     await fixtureTab.bringToFront();
+    const usageReport = sidePanelPage.waitForEvent("requestfailed", (request) =>
+      request.url().endsWith("/usage/analysis"),
+    );
     await sidePanelPage
       .getByRole("button", { name: /optimize my seo/i })
       .evaluate((button: HTMLButtonElement) => button.click());
@@ -280,5 +283,7 @@ test.describe("Page extraction in a real browser", () => {
           .pageData.introduction;
       });
     await expect.poll(savedIntroduction).toBe(real.introduction);
+    // A real analysis reports a usage count; from a test it must not arrive.
+    await usageReport;
   });
 });
