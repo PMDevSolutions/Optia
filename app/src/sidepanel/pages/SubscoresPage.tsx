@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from "react";
 import { ArrowLeft } from "lucide-react";
 import { CheckItem } from "@/components/CheckItem";
-import { EditableRecommendation } from "@/components/EditableRecommendation";
+import { EditableRecommendation, RECOMMENDATION_PLACEHOLDER } from "@/components/EditableRecommendation";
 import { H2SelectionList } from "@/components/H2SelectionList";
 import { ImageAltTextList } from "@/components/ImageAltTextList";
 import { SchemaDisplay } from "@/components/SchemaDisplay";
@@ -18,6 +18,7 @@ import {
 } from "@/lib/ai";
 import { getSchemaRecommendations } from "@/lib/schema-recommendations";
 import { getIntroduction } from "@/lib/seo-analyzer";
+import { SUGGESTION_LENGTHS } from "@/lib/suggestion-length";
 import type { SEOCheck } from "@/types/seo";
 
 // Triangle icons for summary pill
@@ -172,7 +173,12 @@ export function SubscoresPage() {
         <div className="mt-3">
           <EditableRecommendation
             label={label}
-            initialValue={check.recommendation ?? "Click regenerate to generate..."}
+            initialValue={check.recommendation ?? RECOMMENDATION_PLACEHOLDER}
+            lengthRange={
+              check.id === "title-keyword" || check.id === "meta-description-keyword"
+                ? SUGGESTION_LENGTHS[check.id]
+                : undefined
+            }
             onRegenerate={() =>
               generateRecommendation(check.id, keyword, context, advancedOptions)
             }

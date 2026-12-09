@@ -63,7 +63,7 @@ const PAGES = [
       "Work the target keyword in naturally, ideally in the first sentence.",
       "End with a reason to click — a benefit or a call to action.",
     ],
-    ai: "Optia's AI recommendation writes a compelling, correctly sized meta description around your keyword in one click.",
+    ai: "Optia can write a meta description around your keyword and shows its character count, so you can see whether it fits before you paste it.",
   },
   {
     category: "meta-seo",

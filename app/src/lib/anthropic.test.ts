@@ -4,6 +4,7 @@ import {
   generateRecommendationDirect,
   generateH2SuggestionDirect,
   generateAltTextDirect,
+  NO_UNSUPPORTED_CLAIMS_RULE,
 } from "@/lib/anthropic";
 
 // A module-scoped mock for `client.messages.create`, driven per-test. Hoisted so
@@ -63,7 +64,7 @@ describe("generateRecommendationDirect", () => {
     expect(createMock).toHaveBeenCalledTimes(1);
     // The copyable branch uses the "ready-to-use content" system prompt.
     expect(args.system).toContain("ready-to-use content");
-    expect(args.messages[0].content).toContain('perfect SEO title for the keyphrase "running shoes"');
+    expect(args.messages[0].content).toContain('Write an SEO title for the keyphrase "running shoes"');
   });
 
   it("passes the Opus 4.8 model and the 1024 max_tokens budget", async () => {
@@ -111,6 +112,46 @@ describe("generateRecommendationDirect", () => {
   });
 });
 
+// optia-backend#33. The hosted prompts (optia-backend src/lib/ai.ts) say the same.
+describe("prompts ask for accurate copy, not hype", () => {
+  it.each(["title-keyword", "meta-description-keyword", "h1-keyword", "keyword-intro"])(
+    "%s rules out claims the current text does not make",
+    async (checkId) => {
+      createMock.mockResolvedValue(textMessage("Something"));
+      await generateRecommendationDirect("sk-test", checkId, "kw", "ctx", { pageType: "blog-post" });
+      const { system, messages } = lastCreateArgs();
+      expect(system).toContain(NO_UNSUPPORTED_CLAIMS_RULE);
+      expect(`${system} ${messages[0].content}`).not.toMatch(/perfect|click-worthy|compelling|engaging/i);
+    },
+  );
+
+  it("h2 rules them out too", async () => {
+    createMock.mockResolvedValue(textMessage("Something"));
+    await generateH2SuggestionDirect("sk-test", "Features", "kw");
+    const { system, messages } = lastCreateArgs();
+    expect(system).toContain(NO_UNSUPPORTED_CLAIMS_RULE);
+    expect(messages[0].content).not.toMatch(/perfect|compelling|engaging/i);
+  });
+
+  it("pins the rule, which the backend repo copies word for word", () => {
+    expect(NO_UNSUPPORTED_CLAIMS_RULE).toBe(
+      "Use only facts from the current text and the keyphrase. " +
+        "Do not add promises of rankings, traffic, leads or other results, guarantees, urgency, " +
+        "superlatives or credentials (best, #1, top, expert), or any other claim about the business, " +
+        "unless the current text or the keyphrase already makes it.",
+    );
+  });
+
+  it("keeps the site name that ends the current title", async () => {
+    createMock.mockResolvedValue(textMessage("Something"));
+    await generateRecommendationDirect("sk-test", "title-keyword", "Baltimore SEO", "SEO Services | PMDS");
+    expect(lastCreateArgs().messages[0].content).toContain('End with "| PMDS" exactly as the current title does');
+
+    await generateRecommendationDirect("sk-test", "title-keyword", "Baltimore SEO", "SEO: What It Costs");
+    expect(lastCreateArgs().messages[0].content).toContain("Do not add a slogan");
+  });
+});
+
 describe("generateH2SuggestionDirect", () => {
   it("returns the generated H2 heading text", async () => {
     createMock.mockResolvedValue(textMessage("Choosing the Best Running Shoes"));
@@ -126,7 +167,7 @@ describe("generateH2SuggestionDirect", () => {
     const args = lastCreateArgs();
     expect(args.model).toBe("claude-opus-4-8");
     expect(args.system).toContain("H2 heading");
-    expect(args.messages[0].content).toContain('perfect H2 heading for the keyphrase "running shoes"');
+    expect(args.messages[0].content).toContain('Write an H2 heading for the keyphrase "running shoes"');
     expect(args.messages[0].content).toContain('Current H2: "Old Heading"');
   });
 });

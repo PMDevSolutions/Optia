@@ -158,6 +158,24 @@ describe("FirstRunAiTry", () => {
     expect(screen.queryByRole("button", { name: /suggest a title/i })).not.toBeInTheDocument();
   });
 
+  it.each([
+    ["says so when the title already works and Claude kept it", "SEO Tools | Example", "SEO Tools | Example", true],
+    ["says nothing when the suggestion is new", "SEO Tools | Example", "Free SEO Tools | Example", false],
+    ["says nothing when the kept title lacks the keyword", "Tools | Example", "Tools | Example", false],
+  ])("%s", async (_name, title, suggestion, noted) => {
+    const user = userEvent.setup();
+    await freshInstall();
+    generateRecommendationMock.mockResolvedValue(suggestion);
+    render(<FirstRunAiTry analysis={{ ...FIRST, pageData: { ...pageData, title } }} />);
+
+    await user.click(await screen.findByRole("button", { name: /suggest a title/i }));
+
+    expect(await screen.findByDisplayValue(suggestion)).toBeInTheDocument();
+    expect(screen.queryAllByText("Your title already works for this keyword, so Claude kept it.")).toHaveLength(
+      noted ? 1 : 0,
+    );
+  });
+
   it("keeps the suggestion when the score page is left and reopened", async () => {
     await freshInstall();
     const user = userEvent.setup();

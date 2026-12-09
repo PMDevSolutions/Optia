@@ -8,6 +8,7 @@ import { useCanUseAI, useEntitlementStore } from "@/lib/entitlement-store";
 import { useFirstRunAiTry } from "@/lib/first-run-ai-try";
 import { FREE_AI_LIMIT } from "@/lib/plans";
 import { useStore } from "@/lib/store";
+import { SUGGESTION_LENGTHS } from "@/lib/suggestion-length";
 import type { SEOAnalysis } from "@/types/seo";
 
 interface FirstRunAiTryProps {
@@ -52,6 +53,12 @@ export function FirstRunAiTry({ analysis }: FirstRunAiTryProps) {
       : {}),
     languageCode: settings.language,
   };
+
+  // A title that already fits usually comes back unchanged. Say why, so it
+  // doesn't look like nothing happened.
+  const { title } = analysis.pageData;
+  const keptTitle =
+    suggestion === title && title.toLowerCase().includes(analysis.keyword.toLowerCase());
 
   const suggestTitle = async () => {
     const text = await generateRecommendation(
@@ -124,14 +131,22 @@ export function FirstRunAiTry({ analysis }: FirstRunAiTryProps) {
           )}
         </div>
       ) : (
-        <EditableRecommendation
-          className="mt-3"
-          label="AI Suggested Title"
-          initialValue={suggestion}
-          onRegenerate={suggestTitle}
-          onToast={showToast}
-          aiDisabled={aiDisabled}
-        />
+        <>
+          <EditableRecommendation
+            className="mt-3"
+            label="AI Suggested Title"
+            initialValue={suggestion}
+            lengthRange={SUGGESTION_LENGTHS["title-keyword"]}
+            onRegenerate={suggestTitle}
+            onToast={showToast}
+            aiDisabled={aiDisabled}
+          />
+          {keptTitle && (
+            <p className="mt-2 text-body-12 text-muted">
+              Your title already works for this keyword, so Claude kept it.
+            </p>
+          )}
+        </>
       )}
     </section>
   );

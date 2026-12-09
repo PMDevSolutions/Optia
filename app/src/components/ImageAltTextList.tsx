@@ -2,6 +2,8 @@ import { useState, useCallback } from "react";
 import { Copy, RefreshCw, Check, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { aiErrorMessage } from "@/lib/ai-error";
+import { SUGGESTION_LENGTHS } from "@/lib/suggestion-length";
+import { CharacterCount } from "./CharacterCount";
 import type { ImageData } from "@/types/seo";
 
 interface ImageAltTextListProps {
@@ -135,6 +137,7 @@ export function ImageAltTextList({
                   </button>
                 </div>
               </div>
+              {altText && <CharacterCount text={altText} range={SUGGESTION_LENGTHS["images-alt"]} />}
             </div>
           </div>
         );

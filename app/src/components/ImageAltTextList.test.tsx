@@ -59,6 +59,14 @@ describe("ImageAltTextList", () => {
     expect(inputs[0]).toHaveValue("A scenic mountain view");
   });
 
+  it("shows the length of alt text once there is some (optia-backend#33)", async () => {
+    const user = userEvent.setup();
+    render(<ImageAltTextList {...defaultProps} onGenerate={vi.fn().mockResolvedValue("x".repeat(130))} />);
+    expect(screen.queryByText(/\d+ characters/)).not.toBeInTheDocument();
+    await user.click(screen.getAllByTitle("Generate alt text")[0]);
+    expect(await screen.findByText("130 characters, over 124")).toBeInTheDocument();
+  });
+
   it("disables copy button when no alt text exists", () => {
     render(<ImageAltTextList {...defaultProps} />);
     const copyButtons = screen.getAllByTitle("Copy");
