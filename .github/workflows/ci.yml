@@ -132,4 +132,9 @@ jobs:
       - name: Claude Code conformance (strict)
         run: node scripts/claude-code-conformance.js --root . --strict
       - name: Hook tests
-        run: node --test scripts/__tests__/*.test.js
+        shell: bash
+        # failglob: if the pattern matches no file, the step fails. Without it
+        # node gets the bare pattern, finds nothing, prints "tests 0" and exits 0.
+        run: |
+          shopt -s failglob
+          node --test scripts/__tests__/*.test.js
