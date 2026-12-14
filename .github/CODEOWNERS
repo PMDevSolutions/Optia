@@ -1,0 +1,20 @@
+# Owners of the test gate: the CI workflows, the configs that decide which tests
+# and checks run, and the scripts CI runs. With "Require review from Code Owners"
+# on for main, a pull request that changes one of these needs the owner's review,
+# so one pull request cannot weaken a test and the gate that runs it (issue #125).
+# Application code and the test files themselves are not listed.
+
+# CI workflows, the Dependabot config and this file
+/.github/ @PAMulligan
+
+# Test, lint and typecheck configs
+/app/vitest.config.ts @PAMulligan
+/app/playwright.e2e.config.ts @PAMulligan
+/app/src/test/setup.ts @PAMulligan
+/app/eslint.config.js @PAMulligan
+/app/tsconfig.json @PAMulligan
+
+# Scripts CI runs, and their tests
+/scripts/claude-code-conformance.js @PAMulligan
+/scripts/lib/ @PAMulligan
+/scripts/__tests__/ @PAMulligan
