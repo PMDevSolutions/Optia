@@ -118,5 +118,3 @@ History note: commits from January 18 to October 23, 2026, including the source 
 3. Make your changes
 4. Run tests (`pnpm test`)
 5. Submit a pull request
-
-<!-- identity probe for issue 125, never merged -->
