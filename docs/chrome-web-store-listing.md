@@ -24,41 +24,54 @@ English (Pro adds multi-language AI output; the listing itself is English)
 
 ## Detailed Description
 
-Optia analyzes any web page for SEO issues and gives you a clear score with actionable recommendations — powered by AI.
+Optia is the SEO checker that writes the fix.
 
-Enter your target keyword, click "Optimize my SEO," and instantly see what's working and what needs improvement across your titles, meta descriptions, headings, images, links, structured data, and more. Each check is labeled by priority (High, Medium or Low) so you know exactly where to focus first.
+Most checkers stop at a score and a list of problems. Optia scores the page you are on for the keyword you choose, shows what is missing, and then drafts the missing piece for you: a title, a meta description, an H2 heading or image alt text, written by Claude (Anthropic) from your page and your keyword.
+
+**A REAL EXAMPLE**
+
+On the developer's own services page, with the keyword "local SEO Baltimore", Optia flagged "Meta description contains target keyword" as High Priority and wrote this, 139 characters long:
+
+"Local SEO Baltimore services from one developer: Google Business Profile optimization, service pages, published rates, and honest guidance."
+
+That is the first screenshot. A suggestion is a draft: read it, change what does not sound like you, then paste it into your site.
+
+**HOW IT WORKS**
+
+1. Open any live page and open Optia in Chrome's side panel.
+2. Enter your target keyword and click "Optimize my SEO."
+3. Read the 0 to 100 score and the 25 checks, each labeled High, Medium or Low priority.
+4. On a check that did not pass, click once for a written suggestion, then copy it.
 
 **FEATURES**
 
-— Instant SEO scoring: A visual score from 0–100 with a clear breakdown of passed checks vs. items to improve. Unlimited, on every page.
+- Written fixes: one-click suggested titles, meta descriptions, H2 headings and image alt text, tailored to your page and keyword. Free users get 25 AI recommendations every month, with no account and no API key.
 
-— Keyword optimization tracking: See where your target keyword appears in your title, meta description, URL, H1, H2s and introduction, and how often it appears in your main content.
+- 25 on-page checks, scored: a 0 to 100 score with passed checks and items to improve. Scoring is unlimited and free on every page.
 
-— AI-powered recommendations: One-click suggested titles, meta descriptions, H2 headings, and image alt text tailored to your page content and keyword — served by Claude (Anthropic). Free users get 25 AI recommendations every month, no account or API key required.
+- Keyword tracking: see whether your keyword appears in the title, meta description, URL, H1, H2s and introduction, and how often it appears in your main content.
 
-— Priority-labeled checks: Every issue is tagged High, Medium or Low priority so you fix the right things first.
+- Priority labels: every check is tagged High, Medium or Low, so the important fixes come first.
 
-— One-click copy: Copy any AI suggestion straight to your clipboard.
+- Check categories: Meta Tags, Headings, Images, Links, Content Quality, Structured Data (JSON-LD) and Open Graph.
 
-— Detailed check categories: Meta Tags, Headings, Images, Links, Content Quality, Structured Data (JSON-LD) and Open Graph.
+- Works on any site you can open: WordPress, Webflow, Shopify or hand-built. Optia reads the live page in your browser, so there is nothing to install on the site.
 
-— Works on any website: Analyze any live page in your browser — not limited to any specific platform.
+- Side panel: Optia sits beside the page you are working on. Light and dark themes.
 
-— Side panel UI: Runs neatly in Chrome's side panel so you can see recommendations alongside the page you're optimizing. Light and dark themes.
+**OPTIA PRO: $5/month or $50/year (2 months free)**
 
-**OPTIA PRO — $5/month or $50/year (2 months free)**
+- 1,000 AI recommendations per month (40× the free allowance)
 
-— 1,000 AI recommendations per month (40× the free allowance)
+- Bring your own Anthropic API key for unlimited AI: your key is stored only in your browser and used for direct calls to Anthropic and never touches our servers
 
-— Bring your own Anthropic API key for unlimited AI: your key is stored only in your browser and used for direct calls to Anthropic — it never touches our servers
+- Advanced Analysis mode: page-type-aware recommendations (Homepage, Blog Post, Product Page, and 13 more)
 
-— Advanced Analysis mode: page-type-aware recommendations (Homepage, Blog Post, Product Page, and 13 more)
+- Multi-language AI output
 
-— Multi-language AI output
+- Structured data (schema) recommendations
 
-— Structured data (schema) recommendations
-
-Note: Optia Pro is purchased from us and billed securely through Stripe — not through the Chrome Web Store. Google is not the merchant of record. Activate on any browser with your license key; manage or cancel any time from the extension's options page via the Stripe billing portal.
+Note: Optia Pro is purchased from us and billed securely through Stripe, not through the Chrome Web Store. Google is not the merchant of record. Activate on any browser with your license key; manage or cancel any time from the extension's options page via the Stripe billing portal.
 
 **PRIVACY FIRST**
 
@@ -112,7 +125,7 @@ Answers for the Dashboard's Privacy practices tab live in `docs/chrome-web-store
 | Asset | Spec | Status |
 |---|---|---|
 | Store icon | 128×128 PNG (generated from `app/public/icons/icon-128.svg` by `pnpm icons`, ships in `dist/icons/`) | ✅ exists |
-| Screenshots (1–5) | 1280×800 or 640×400 PNG/JPEG, no transparency | ✅ `marketing/store-assets/out/screenshot-{1..5}-*.png` (score, checks, setup, Pro paywall, options/BYO-key) |
+| Screenshots (1–5) | 1280×800 or 640×400 PNG/JPEG, no transparency | ✅ `marketing/store-assets/out/screenshot-1-written-fix.png` first (2026-12-14), then `screenshot-{1..5}-*.png` (score, checks, setup, Pro paywall, options/BYO-key); the store takes five, so one of the old set drops out (see the 2026-12-14 section) |
 | Small promo tile | 440×280 PNG/JPEG (shown in search/category) | ✅ `marketing/store-assets/out/promo-tile-440x280.png` |
 | Marquee promo tile | 1400×560 (optional, featured placements) | ⬜ optional |
 
@@ -167,3 +180,37 @@ nothing scripted, no review requests to people who have not said they use it.
 **To apply.** Summary: merge this change, merge the release PR it produces, then upload the
 release zip under Package in the dashboard. Screenshots: Store listing > Graphic assets >
 reorder. Submit both for review together. The screenshot order alone needs no new version.
+
+---
+
+## Rewrite, 2026-12-14: "the SEO checker that writes the fix"
+
+Why: the plan of 2026-12-07 positions Optia on the written fix, because a 0 to 100 score is what
+many small extensions already offer. The description above now leads with it. Nothing in it is a
+new claim about the product: the checks (25, three priority levels), the free allowance (25 a
+month), the Pro terms, the Stripe disclosure and the privacy paragraph are unchanged. It says
+nothing about which Claude model writes a suggestion, and nothing about a 50 to 60 character
+title rule (the check has been "Title is 60 characters or fewer" since 1.2.2).
+
+**The example is real.** Captured 2026-12-14 at 20:47 UTC with a staging build of `main` at
+d3d52b2 (version 1.2.2) on https://pmds.info/services/seo-baltimore, the developer's own page,
+keyword "local SEO Baltimore": score 75, 18 passed, 7 to improve; Meta Tags 4 passed, 3 to
+improve; the suggestion quoted in the description is what the hosted service returned, 139
+characters, unedited. The page is not a WordPress site, so the listing does not call it one.
+The capture ran against the staging backend (throwaway installs 3df2ddad and c24a2ebb), so no
+production usage row was written.
+
+**First screenshot.** `marketing/store-assets/out/screenshot-1-written-fix.png`, from
+`templates/captures/written-fix.png` (the page at 840 px beside the panel at 440 px, joined):
+
+- Headline: `The SEO checker that writes the fix`
+- Subhead: `Optia finds what a page is missing for your keyword, then drafts the title, meta description or alt text.`
+
+Proposed order: 1 written fix (new), 2 score, 3 checks, 4 options and own key, 5 Pro paywall.
+The setup screenshot drops out. The Pro paywall stays, because the listing must show the
+upgrade surface (issue #14).
+
+**To apply (Paul, in the developer dashboard).** Store listing > Description: paste the Detailed
+Description above, from "Optia is the SEO checker" through the privacy policy line. Graphic
+assets: upload the new screenshot first and remove the setup one. Submit for review. No new
+package is needed: the summary and the version do not change.
