@@ -138,4 +138,3 @@ jobs:
         run: |
           shopt -s failglob
           node --test scripts/__tests__/*.test.js
-# identity probe for issue 125, never merged
