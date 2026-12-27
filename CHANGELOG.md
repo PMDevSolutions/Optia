@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/PMDevSolutions/Optia/compare/v1.2.2...v1.3.0) (2026-12-27)
+
+
+### Added
+
+* **site:** show the Peerlist launch badge in the footer ([#136](https://github.com/PMDevSolutions/Optia/issues/136)) ([67a9049](https://github.com/PMDevSolutions/Optia/commit/67a9049498a0c30b00874c66f1e815d144033de8))
+
 ## [1.2.2](https://github.com/PMDevSolutions/Optia/compare/v1.2.1...v1.2.2) (2026-12-09)
 
 
